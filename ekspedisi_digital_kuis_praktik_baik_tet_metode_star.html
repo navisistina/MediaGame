@@ -1,0 +1,2605 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EKSPEDISI DIGITAL — Kuis Praktik Baik, TET & Metode STAR</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Orbitron & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- MediaPipe Hands & Camera Utils -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+
+    <style>
+        * {
+            user-select: none;
+            -webkit-user-select: none;
+            box-sizing: border-box;
+            touch-action: none;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #020617;
+            color: #f8fafc;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+        }
+        .font-orbitron { font-family: 'Orbitron', sans-serif; }
+
+        /* Fullscreen Live Mirrored Webcam & Canvas */
+        #webcam, #canvas-overlay {
+            transform: scaleX(-1);
+            object-fit: cover;
+            width: 100vw;
+            height: 100vh;
+            position: fixed;
+            inset: 0;
+        }
+        #webcam {
+            z-index: 1;
+            filter: brightness(0.75) contrast(1.08);
+        }
+        #canvas-overlay {
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        /* Animated 3D Space Cyber-Grid Fallback & Overlay */
+        .space-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background: radial-gradient(ellipse at 50% 25%, #0c2444 0%, #030712 72%, #000000 100%);
+            overflow: hidden;
+        }
+        .space-stars {
+            position: absolute;
+            inset: 0;
+            background-image:
+                radial-gradient(1.5px 1.5px at 15% 20%, rgba(56, 189, 248, 0.85), transparent),
+                radial-gradient(2px 2px at 45% 12%, rgba(255, 255, 255, 0.9), transparent),
+                radial-gradient(1.5px 1.5px at 78% 30%, rgba(34, 211, 238, 0.8), transparent),
+                radial-gradient(2px 2px at 28% 72%, rgba(167, 139, 250, 0.75), transparent),
+                radial-gradient(1.5px 1.5px at 85% 68%, rgba(255, 255, 255, 0.8), transparent),
+                radial-gradient(1px 1px at 62% 84%, rgba(56, 189, 248, 0.7), transparent);
+            background-size: 420px 420px;
+            animation: drift-stars 45s linear infinite;
+        }
+        @keyframes drift-stars {
+            from { transform: translateY(0); }
+            to { transform: translateY(-420px); }
+        }
+        .cyber-perspective-floor {
+            position: absolute;
+            bottom: -15%;
+            left: -25%;
+            width: 150%;
+            height: 55%;
+            background-image:
+                linear-gradient(to right, rgba(34, 211, 238, 0.22) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(34, 211, 238, 0.22) 1px, transparent 1px);
+            background-size: 56px 56px;
+            transform: perspective(460px) rotateX(64deg);
+            animation: grid-scroll 6s linear infinite;
+            mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.95) 10%, transparent 95%);
+            -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.95) 10%, transparent 95%);
+        }
+        @keyframes grid-scroll {
+            from { background-position: 0 0; }
+            to { background-position: 0 56px; }
+        }
+
+        /* Holographic HUD Vignette Overlay over Camera */
+        .hud-vignette {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            background:
+                radial-gradient(circle at 50% 48%, rgba(6, 182, 212, 0.06) 0%, rgba(2, 6, 23, 0.68) 100%),
+                linear-gradient(rgba(34, 211, 238, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(34, 211, 238, 0.04) 1px, transparent 1px);
+            background-size: 100% 100%, 44px 44px, 44px 44px;
+        }
+
+        /* Sci-Fi Glass HUD Panels */
+        .hud-panel {
+            background: rgba(7, 19, 38, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(34, 211, 238, 0.42);
+            box-shadow: 0 10px 32px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(34, 211, 238, 0.14);
+        }
+        .hud-chamfer {
+            clip-path: polygon(0 12px, 12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px));
+        }
+
+        /* 4 Distinct Option Card Themes */
+        .opt-card {
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+            position: relative;
+        }
+        .opt-theme-0 { background: linear-gradient(135deg, rgba(15, 23, 42, 0.93), rgba(29, 78, 216, 0.78)); border: 2px solid rgba(96, 165, 250, 0.85); }
+        .opt-theme-1 { background: linear-gradient(135deg, rgba(15, 23, 42, 0.93), rgba(4, 120, 87, 0.78)); border: 2px solid rgba(52, 211, 153, 0.85); }
+        .opt-theme-2 { background: linear-gradient(135deg, rgba(15, 23, 42, 0.93), rgba(180, 83, 9, 0.78)); border: 2px solid rgba(251, 191, 36, 0.85); }
+        .opt-theme-3 { background: linear-gradient(135deg, rgba(15, 23, 42, 0.93), rgba(157, 23, 77, 0.78)); border: 2px solid rgba(244, 114, 182, 0.85); }
+
+        .opt-hover {
+            transform: scale(1.03) translateY(-2px);
+            border-color: #22d3ee !important;
+            box-shadow: 0 0 28px rgba(34, 211, 238, 0.85), inset 0 0 16px rgba(34, 211, 238, 0.3);
+            z-index: 25;
+        }
+        .opt-dragging {
+            position: fixed !important;
+            z-index: 85 !important;
+            pointer-events: none !important;
+            transform: scale(1.05) rotate(-1.5deg);
+            border-color: #38bdf8 !important;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 40px rgba(56, 189, 248, 0.95) !important;
+            transition: none !important;
+        }
+        .opt-magnetic {
+            border-color: #4ade80 !important;
+            box-shadow: 0 0 48px rgba(74, 222, 128, 0.98) !important;
+            transform: scale(1.08) rotate(0deg) !important;
+        }
+        .glow-correct {
+            border-color: #22c55e !important;
+            background: linear-gradient(135deg, rgba(6, 78, 59, 0.96), rgba(22, 163, 74, 0.9)) !important;
+            box-shadow: 0 0 44px rgba(34, 197, 94, 0.95) !important;
+        }
+        .glow-wrong {
+            border-color: #ef4444 !important;
+            background: linear-gradient(135deg, rgba(127, 29, 29, 0.96), rgba(220, 38, 38, 0.9)) !important;
+            box-shadow: 0 0 44px rgba(239, 68, 68, 0.95) !important;
+        }
+
+        /* Giant Right Drop Zone */
+        #drop-zone {
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.08) 0%, rgba(14, 116, 144, 0.24) 100%);
+            border: 2.5px dashed rgba(34, 211, 238, 0.55);
+            transition: all 0.22s ease;
+        }
+        #drop-zone.drop-active {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.18) 0%, rgba(16, 185, 129, 0.4) 100%);
+            border: 3px solid #4ade80;
+            box-shadow: inset 0 0 75px rgba(34, 197, 94, 0.5), 0 0 40px rgba(34, 197, 94, 0.45);
+        }
+
+        /* Radar Rings Animation */
+        @keyframes spin-cw {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes spin-ccw {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+        .radar-ring-outer { animation: spin-cw 14s linear infinite; }
+        .radar-ring-inner { animation: spin-ccw 9s linear infinite; }
+
+        /* EduBot Mascot Float */
+        @keyframes edubot-bob {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .edubot-bob { animation: edubot-bob 2.8s ease-in-out infinite; }
+
+        /* Custom Scrollbar for Modals */
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.75); border-radius: 6px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #22d3ee; border-radius: 6px; }
+    </style>
+</head>
+<body class="relative overflow-hidden">
+
+    <!-- 1. Space 3D Cyber-Grid Background (Fallback & Base Layer) -->
+    <div class="space-bg">
+        <div class="space-stars"></div>
+        <div class="cyber-perspective-floor"></div>
+    </div>
+
+    <!-- 2. Fullscreen Mirrored Live Webcam -->
+    <video id="webcam" autoplay playsinline muted class="hidden"></video>
+
+    <!-- 3. Holographic HUD Vignette -->
+    <div class="hud-vignette"></div>
+
+    <!-- 4. Hand Skeleton & Tether Canvas -->
+    <canvas id="canvas-overlay"></canvas>
+
+    <!-- 5. Custom Holographic Target Cursor -->
+    <div id="hand-cursor" class="fixed z-[95] w-11 h-11 rounded-full border-[3px] border-cyan-300 bg-cyan-400/25 pointer-events-none transform -translate-x-1/2 -translate-y-1/2 hidden items-center justify-center shadow-[0_0_26px_#22d3ee] transition-transform duration-75">
+        <div class="w-6 h-6 rounded-full border border-dashed border-cyan-200 animate-spin"></div>
+        <div id="hand-cursor-core" class="absolute w-2.5 h-2.5 rounded-full bg-white shadow-[0_0_10px_#fff]"></div>
+    </div>
+
+    <!-- MAIN HUD INTERFACE -->
+    <div class="relative z-20 w-full h-full flex flex-col justify-between p-2.5 sm:p-3.5 lg:p-4 pointer-events-none">
+
+        <!-- TOP HUD HEADER -->
+        <header class="w-full flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+            <!-- Left: Planet Hologram Icon + Title & Subtitle -->
+            <div class="hud-panel hud-chamfer px-3.5 py-2 flex items-center gap-3">
+                <div class="w-10 h-10 md:w-11 md:h-11 rounded-xl bg-gradient-to-br from-cyan-500/30 to-blue-600/30 border border-cyan-300 flex items-center justify-center text-cyan-300 text-xl shadow-[0_0_18px_rgba(34,211,238,0.45)] flex-shrink-0">
+                    <i class="fa-solid fa-planet-ringed"></i>
+                    <i class="fa-solid fa-globe text-cyan-300"></i>
+                </div>
+                <div>
+                    <h1 class="font-orbitron font-black text-sm sm:text-base md:text-lg tracking-wider text-cyan-300 leading-tight">
+                        EKSPEDISI DIGITAL
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-cyan-100/90 font-semibold">
+                        Praktik Baik • TET • Metode STAR
+                    </p>
+                </div>
+            </div>
+
+            <!-- Center: Score, Level & 100-Question Bank Progress -->
+            <div class="flex items-center gap-2 sm:gap-2.5">
+                <div class="hud-panel rounded-xl px-3 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-2">
+                    <i class="fa-solid fa-star text-yellow-400 text-sm sm:text-base"></i>
+                    <span class="text-xs text-slate-300 font-semibold hidden sm:inline">Skor:</span>
+                    <span id="score-display" class="font-orbitron font-extrabold text-base sm:text-lg text-yellow-300">0</span>
+                </div>
+
+                <div class="hud-panel rounded-xl px-3 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-2">
+                    <i class="fa-solid fa-flag-checkered text-emerald-400 text-sm sm:text-base"></i>
+                    <span id="level-display" class="font-orbitron font-extrabold text-base sm:text-lg text-emerald-300">Soal 1 / 10</span>
+                </div>
+
+                <div class="hud-panel rounded-xl px-3 py-1.5 sm:px-3.5 sm:py-2 hidden md:flex items-center gap-2">
+                    <i class="fa-solid fa-database text-purple-400 text-sm"></i>
+                    <span id="bank-progress-display" class="text-xs font-bold text-purple-200">Terselesaikan: 0 / 100</span>
+                </div>
+            </div>
+
+            <!-- Right: Mini Gesture Guide + Action Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- Gesture Mini Guide Pill -->
+                <div class="hud-panel rounded-xl px-3 py-2 hidden xl:flex items-center gap-2 text-xs text-cyan-100 border-cyan-400/50">
+                    <span class="font-bold text-cyan-300"><i class="fa-solid fa-hand-pinch mr-1"></i>Cubit (Pinch) kartu jawaban</span>
+                    <i class="fa-solid fa-arrow-right text-emerald-400"></i>
+                    <span class="font-bold text-emerald-300"><i class="fa-solid fa-hand mr-1"></i>Buka jari di Area Jawaban</span>
+                </div>
+
+                <!-- Audio Toggle -->
+                <button id="btn-audio" onclick="toggleAudio()" title="Suara Efek" class="hud-panel rounded-xl p-2.5 text-cyan-300 hover:text-white hover:border-cyan-300 transition cursor-pointer">
+                    <i id="audio-icon" class="fa-solid fa-volume-high text-sm sm:text-base"></i>
+                </button>
+
+                <!-- Reset Cycle Button -->
+                <button onclick="confirmResetCycle()" title="Reset Siklus 100 Soal" class="hud-panel rounded-xl p-2.5 text-amber-300 hover:text-white hover:border-amber-300 transition cursor-pointer">
+                    <i class="fa-solid fa-rotate-right text-sm sm:text-base"></i>
+                </button>
+
+                <!-- HTTPS & Help Guide Button -->
+                <button onclick="openGuideModal()" title="Pengaturan & Panduan HTTPS" class="hud-panel rounded-xl px-3 py-2.5 text-cyan-300 hover:text-white hover:border-cyan-300 transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-gear text-sm sm:text-base"></i>
+                    <span class="text-xs font-bold hidden sm:inline">Panduan</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- MAIN 2-COLUMN ERGONOMIC PLAY AREA (Left ~63% | Right ~34%) -->
+        <main class="flex-1 w-full flex flex-col md:flex-row items-stretch justify-between gap-3 md:gap-4 my-2 overflow-hidden">
+
+            <!-- LEFT COLUMN (~63%): HOTS Case Study Question + 2x2 Large Option Cards -->
+            <section class="w-full md:w-[63%] flex flex-col justify-between gap-2.5 md:gap-3 pointer-events-auto">
+
+                <!-- Holographic Question Card -->
+                <div class="hud-panel hud-chamfer p-3.5 sm:p-4 lg:p-5 border-l-4 border-l-cyan-400 flex flex-col justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                        <span id="category-badge" class="font-orbitron text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 tracking-wide">
+                            METODE STAR
+                        </span>
+                        <span id="question-id-badge" class="font-orbitron text-[11px] text-slate-400 font-semibold">
+                            KASUS #001
+                        </span>
+                    </div>
+
+                    <h2 id="question-text" class="text-sm sm:text-base md:text-lg lg:text-xl font-bold text-white leading-snug my-1">
+                        Memuat studi kasus pembelajaran inovatif...
+                    </h2>
+
+                    <!-- Petunjuk / Konteks Box -->
+                    <div class="mt-1.5 bg-slate-950/80 border border-amber-400/40 rounded-xl px-3 py-2 flex items-center gap-2.5 text-xs sm:text-sm text-amber-100">
+                        <i class="fa-solid fa-compass text-amber-400 text-base flex-shrink-0"></i>
+                        <p><strong class="text-amber-300">Petunjuk / Konteks:</strong> <span id="hint-text">...</span></p>
+                    </div>
+                </div>
+
+                <!-- 2x2 Large Ergonomic Option Cards -->
+                <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4 content-stretch">
+                    <!-- Option A (Blue) -->
+                    <div id="card-0" data-idx="0" class="opt-card opt-theme-0 hud-chamfer p-3 sm:p-4 rounded-2xl flex items-center gap-3 cursor-grab shadow-xl">
+                        <div class="w-11 h-11 lg:w-12 lg:h-12 rounded-xl bg-blue-500/35 border-2 border-blue-300 flex flex-col items-center justify-center text-blue-200 flex-shrink-0">
+                            <span class="font-orbitron font-black text-base lg:text-lg leading-none">A</span>
+                            <i class="fa-solid fa-rocket text-[11px] mt-0.5 text-blue-300"></i>
+                        </div>
+                        <p id="opt-text-0" class="text-xs sm:text-sm lg:text-base font-bold text-white leading-snug">Opsi A</p>
+                    </div>
+
+                    <!-- Option B (Emerald Green) -->
+                    <div id="card-1" data-idx="1" class="opt-card opt-theme-1 hud-chamfer p-3 sm:p-4 rounded-2xl flex items-center gap-3 cursor-grab shadow-xl">
+                        <div class="w-11 h-11 lg:w-12 lg:h-12 rounded-xl bg-emerald-500/35 border-2 border-emerald-300 flex flex-col items-center justify-center text-emerald-200 flex-shrink-0">
+                            <span class="font-orbitron font-black text-base lg:text-lg leading-none">B</span>
+                            <i class="fa-solid fa-microchip text-[11px] mt-0.5 text-emerald-300"></i>
+                        </div>
+                        <p id="opt-text-1" class="text-xs sm:text-sm lg:text-base font-bold text-white leading-snug">Opsi B</p>
+                    </div>
+
+                    <!-- Option C (Amber Gold) -->
+                    <div id="card-2" data-idx="2" class="opt-card opt-theme-2 hud-chamfer p-3 sm:p-4 rounded-2xl flex items-center gap-3 cursor-grab shadow-xl">
+                        <div class="w-11 h-11 lg:w-12 lg:h-12 rounded-xl bg-amber-500/35 border-2 border-amber-300 flex flex-col items-center justify-center text-amber-200 flex-shrink-0">
+                            <span class="font-orbitron font-black text-base lg:text-lg leading-none">C</span>
+                            <i class="fa-solid fa-atom text-[11px] mt-0.5 text-amber-300"></i>
+                        </div>
+                        <p id="opt-text-2" class="text-xs sm:text-sm lg:text-base font-bold text-white leading-snug">Opsi C</p>
+                    </div>
+
+                    <!-- Option D (Magenta / Rose) -->
+                    <div id="card-3" data-idx="3" class="opt-card opt-theme-3 hud-chamfer p-3 sm:p-4 rounded-2xl flex items-center gap-3 cursor-grab shadow-xl">
+                        <div class="w-11 h-11 lg:w-12 lg:h-12 rounded-xl bg-pink-500/35 border-2 border-pink-300 flex flex-col items-center justify-center text-pink-200 flex-shrink-0">
+                            <span class="font-orbitron font-black text-base lg:text-lg leading-none">D</span>
+                            <i class="fa-solid fa-satellite-dish text-[11px] mt-0.5 text-pink-300"></i>
+                        </div>
+                        <p id="opt-text-3" class="text-xs sm:text-sm lg:text-base font-bold text-white leading-snug">Opsi D</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT COLUMN (~34%): GIANT HOLOGRAPHIC DROP ZONE ("AREA JAWABAN") -->
+            <section id="drop-zone" class="w-full md:w-[34%] rounded-3xl relative flex flex-col items-center justify-center p-4 sm:p-6 text-center pointer-events-auto overflow-hidden">
+                <!-- Radar Hologram Rings -->
+                <div class="relative w-32 h-32 sm:w-40 sm:h-40 lg:w-48 lg:h-48 flex items-center justify-center mb-3">
+                    <div class="absolute inset-0 rounded-full border-4 border-dashed border-cyan-400/60 radar-ring-outer"></div>
+                    <div class="absolute inset-3 rounded-full border-2 border-dotted border-emerald-400/75 radar-ring-inner"></div>
+                    <div class="absolute inset-6 rounded-full border border-cyan-300/30"></div>
+                    <div id="radar-core" class="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full bg-cyan-500/20 border-2 border-cyan-300 flex items-center justify-center text-cyan-200 text-3xl sm:text-4xl lg:text-5xl shadow-[0_0_32px_rgba(34,211,238,0.5)] transition-all">
+                        <i class="fa-solid fa-hand"></i>
+                    </div>
+                </div>
+
+                <h3 class="font-orbitron font-black text-lg sm:text-xl lg:text-2xl text-cyan-300 tracking-wider drop-shadow">
+                    AREA JAWABAN
+                </h3>
+                <p class="text-xs sm:text-sm text-cyan-100/90 max-w-xs mt-1.5 font-medium leading-relaxed">
+                    Seret &amp; buka jari Anda di dalam radar holografik ini untuk mengunci jawaban!
+                </p>
+
+                <div class="mt-3 px-3.5 py-1.5 rounded-full bg-slate-950/75 border border-cyan-400/40 text-[11px] sm:text-xs font-semibold text-cyan-200">
+                    <i class="fa-solid fa-magnet text-emerald-400 mr-1.5"></i>Auto Magnetic Snap Aktif
+                </div>
+            </section>
+        </main>
+
+        <!-- FOOTER HUD BAR -->
+        <footer class="w-full flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+            <!-- Left: Camera Status + Skeleton Toggle -->
+            <div class="hud-panel rounded-xl px-3 py-2 flex items-center gap-2.5">
+                <span id="cam-indicator" class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                    Memuat Kamera...
+                </span>
+                <button id="btn-skeleton-footer" onclick="toggleSkeleton()" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-[11px] font-bold text-cyan-200 transition cursor-pointer">
+                    <i class="fa-solid fa-bone mr-1"></i>Skeleton: ON
+                </button>
+            </div>
+
+            <!-- Center: Dynamic Instruction Bar -->
+            <div class="hud-panel rounded-xl px-4 py-2 hidden lg:flex items-center gap-2 text-xs font-semibold text-cyan-100 flex-1 max-w-xl justify-center">
+                <i class="fa-solid fa-satellite text-cyan-400 animate-pulse"></i>
+                <span id="dynamic-instruction">Arahkan tangan ke kartu pilihan di kiri, lalu cubit (pinch) untuk mengambil.</span>
+            </div>
+
+            <!-- Right: EduBot 3D AI Mascot + Speech Bubble -->
+            <div class="flex items-end gap-2.5 ml-auto">
+                <div class="hud-panel px-3.5 py-2 rounded-2xl rounded-br-none border-cyan-400/60 max-w-[230px] sm:max-w-[280px] text-xs text-cyan-100 shadow-lg">
+                    <span class="font-orbitron font-bold text-[10px] text-cyan-300 block">EDUBOT AI</span>
+                    <span id="edubot-speech">Siap berpetualang! Analisis kasus pembelajaran &amp; seret jawaban terbaik ke Area Jawaban!</span>
+                </div>
+                <div class="edubot-bob w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-700 p-1 border-2 border-cyan-200 shadow-[0_0_20px_rgba(34,211,238,0.65)] flex-shrink-0">
+                    <svg viewBox="0 0 100 100" class="w-full h-full">
+                        <line x1="50" y1="6" x2="50" y2="18" stroke="#67e8f9" stroke-width="4" stroke-linecap="round"/>
+                        <circle cx="50" cy="6" r="4.5" fill="#4ade80"/>
+                        <rect x="16" y="18" width="68" height="58" rx="16" fill="#0f172a" stroke="#22d3ee" stroke-width="4"/>
+                        <rect x="25" y="29" width="50" height="24" rx="9" fill="#020617" stroke="#38bdf8" stroke-width="2"/>
+                        <circle id="bot-eye-l" cx="38" cy="41" r="5" fill="#22d3ee"/>
+                        <circle id="bot-eye-r" cx="62" cy="41" r="5" fill="#22d3ee"/>
+                        <path id="bot-mouth" d="M 38 62 Q 50 70 62 62" fill="none" stroke="#4ade80" stroke-width="3.5" stroke-linecap="round"/>
+                        <rect x="28" y="80" width="44" height="14" rx="7" fill="#1e293b" stroke="#22d3ee" stroke-width="3"/>
+                    </svg>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- MODAL 1: PANDUAN HTTPS, KALIBRASI & CARA BERMAIN -->
+    <div id="guide-modal" class="fixed inset-0 z-[100] bg-slate-950/85 backdrop-blur-md hidden flex items-center justify-center p-4">
+        <div class="hud-panel max-w-2xl w-full rounded-3xl p-5 sm:p-7 border-cyan-400 text-slate-100 max-h-[90vh] overflow-y-auto custom-scroll">
+            <div class="flex items-center justify-between border-b border-cyan-500/30 pb-3 mb-4">
+                <h3 class="font-orbitron font-bold text-base sm:text-xl text-cyan-300 flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved"></i> Panduan Gestur &amp; Setup HTTPS Kamera
+                </h3>
+                <button onclick="closeGuideModal()" class="text-slate-400 hover:text-white text-xl cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 text-xs sm:text-sm leading-relaxed">
+                <!-- Gesture & Calibration -->
+                <div class="bg-slate-900/85 border border-cyan-500/35 rounded-2xl p-4">
+                    <h4 class="font-orbitron font-bold text-cyan-300 mb-2"><i class="fa-solid fa-hand-sparkles mr-1.5"></i> Tips Pencahayaan &amp; Jarak Tangan Optimal (IFP / Laptop)</h4>
+                    <ul class="list-disc list-inside space-y-1.5 text-slate-200">
+                        <li><strong>Jarak Ideal:</strong> Posisikan tubuh berjarak <strong>60 cm – 120 cm</strong> dari kamera laptop atau kamera atas layar IFP dengan telapak tangan menghadap kamera.</li>
+                        <li><strong>Pencahayaan:</strong> Pastikan wajah dan tangan mendapat cahaya cukup dari depan (hindari membelakangi jendela terang / <em>backlight</em>).</li>
+                        <li><strong>Gestur Pinch (Cubit):</strong> Rapatkan ujung <strong>ibu jari</strong> dan <strong>jari telunjuk</strong> di atas kartu pilihan (A/B/C/D). Sistem memiliki pengunci anti-lepas (<em>Hysteresis</em>) saat Anda menyeret kartu ke <strong>Area Jawaban</strong> di kanan.</li>
+                        <li><strong>Mode Sentuh &amp; Mouse:</strong> Dapat langsung dimainkan dengan menyentuh &amp; menggeser kartu di layar IFP/HP maupun menggunakan mouse.</li>
+                    </ul>
+                </div>
+
+                <!-- HTTPS Setup Instructions -->
+                <div class="bg-slate-900/85 border border-emerald-500/35 rounded-2xl p-4">
+                    <h4 class="font-orbitron font-bold text-emerald-300 mb-2"><i class="fa-solid fa-lock mr-1.5"></i> Cara Menjalankan dengan HTTPS / Localhost (Agar Kamera Aktif)</h4>
+                    <p class="text-slate-300 mb-2">Demi keamanan privasi, browser memblokir akses kamera jika file dibuka langsung lewat <code>file://</code>. Jalankan menggunakan salah satu metode berikut:</p>
+                    <ol class="list-decimal list-inside space-y-1.5 text-slate-200">
+                        <li><strong>VS Code Live Server:</strong> Buka folder proyek di VS Code &rarr; klik kanan <code>index.html</code> &rarr; pilih <em>Open with Live Server</em> (jalan di <code>http://localhost:5500</code>).</li>
+                        <li><strong>Python HTTP Server:</strong> Buka terminal di folder file ini, ketik <code>python -m http.server 8000</code>, lalu buka <code>http://localhost:8000</code> di browser.</li>
+                        <li><strong>HTTPS Publik (Untuk HP &amp; IFP Kelas):</strong> Gunakan <code>npx cloudflared tunnel --url http://localhost:8000</code> atau <code>ngrok http 8000</code>, atau unggah file ini ke <strong>GitHub Pages / Vercel / Netlify</strong> untuk memperoleh URL <code>https://...</code> otomatis.</li>
+                    </ol>
+                </div>
+
+                <!-- Reset Bank Soal -->
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/85 border border-amber-500/35 rounded-2xl p-3.5">
+                    <div>
+                        <p class="font-bold text-amber-300">Reset Riwayat 100 Soal</p>
+                        <p class="text-xs text-slate-400">Menghapus catatan progres soal yang tersimpan di browser agar mulai dari 0/100 lagi.</p>
+                    </div>
+                    <button onclick="resetQuestionCycle(true)" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 font-bold text-xs text-white cursor-pointer">
+                        Reset Sekarang
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-5 flex justify-end">
+                <button onclick="closeGuideModal()" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 font-orbitron font-bold text-sm text-white shadow-lg cursor-pointer">
+                    Lanjutkan Misi
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: CONFIRM RESET CYCLE (CUSTOM NON-BLOCKING DIALOG) -->
+    <div id="reset-confirm-modal" class="fixed inset-0 z-[110] bg-slate-950/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="hud-panel max-w-md w-full rounded-3xl p-6 border-amber-400 text-center text-white">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400 flex items-center justify-center text-2xl text-amber-300 mb-3">
+                <i class="fa-solid fa-rotate-right"></i>
+            </div>
+            <h3 class="font-orbitron font-bold text-lg text-amber-300">Reset Siklus 100 Soal?</h3>
+            <p class="text-xs sm:text-sm text-slate-300 mt-2">
+                Seluruh riwayat soal yang sudah dikerjakan akan diatur ulang ke <strong>0 / 100</strong> dan stage baru akan dimulai dengan 10 soal acak.
+            </p>
+            <div class="flex items-center justify-center gap-3 mt-5">
+                <button onclick="closeResetConfirm()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-xs sm:text-sm text-slate-200 cursor-pointer">
+                    Batal
+                </button>
+                <button onclick="resetQuestionCycle(true)" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 font-orbitron font-bold text-xs sm:text-sm text-white cursor-pointer">
+                    Ya, Reset Siklus
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: LAYAR AKHIR STAGE & PEMBAHASAN 10 SOAL -->
+    <div id="gameover-modal" class="fixed inset-0 z-[105] bg-slate-950/90 backdrop-blur-md hidden flex items-center justify-center p-3 sm:p-5">
+        <div class="hud-panel max-w-3xl w-full rounded-3xl p-5 sm:p-7 border-cyan-400 text-center text-white max-h-[92vh] flex flex-col">
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mb-2">
+                <div class="w-14 h-14 rounded-2xl bg-cyan-500/20 border-2 border-cyan-300 flex items-center justify-center text-3xl text-yellow-400 shadow-[0_0_24px_rgba(34,211,238,0.5)]">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+                <div class="text-center sm:text-left">
+                    <h2 class="font-orbitron font-black text-xl sm:text-2xl text-cyan-300">MISI STAGE SELESAI!</h2>
+                    <p id="rank-badge" class="font-orbitron font-bold text-xs sm:text-sm text-emerald-400">MASTER INOVATOR TET &amp; STAR</p>
+                </div>
+            </div>
+
+            <!-- Score & Accuracy Metrics -->
+            <div class="grid grid-cols-3 gap-2.5 sm:gap-4 my-3 bg-slate-900/90 border border-cyan-500/35 rounded-2xl p-3">
+                <div>
+                    <p class="text-[10px] sm:text-xs text-slate-400 uppercase font-semibold">Skor Akhir</p>
+                    <p id="final-score" class="font-orbitron font-black text-xl sm:text-2xl text-yellow-300">0</p>
+                </div>
+                <div>
+                    <p class="text-[10px] sm:text-xs text-slate-400 uppercase font-semibold">Akurasi</p>
+                    <p id="final-accuracy" class="font-orbitron font-black text-xl sm:text-2xl text-emerald-400">0%</p>
+                </div>
+                <div>
+                    <p class="text-[10px] sm:text-xs text-slate-400 uppercase font-semibold">Bank Soal</p>
+                    <p id="final-bank-total" class="font-orbitron font-black text-xl sm:text-2xl text-cyan-300">10 / 100</p>
+                </div>
+            </div>
+
+            <!-- Summary of 10 Played Questions & Explanations -->
+            <div class="text-left flex-1 overflow-y-auto custom-scroll bg-slate-900/80 border border-slate-700/80 rounded-2xl p-3.5 sm:p-4 mb-4">
+                <h4 class="font-orbitron font-bold text-xs sm:text-sm text-cyan-300 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-list-check"></i> Ringkasan &amp; Pembahasan 10 Studi Kasus Stage Ini:
+                </h4>
+                <div id="stage-review-list" class="space-y-3 text-xs sm:text-sm"></div>
+            </div>
+
+            <button onclick="startNewStage()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 font-orbitron font-extrabold text-sm sm:text-base text-white shadow-[0_0_25px_rgba(34,211,238,0.65)] transition cursor-pointer">
+                <i class="fa-solid fa-shuffle mr-2"></i> Main Lagi (10 Soal Baru)
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. BANK 100 SOAL LENGKAP: PRAKTIK BAIK, TET & METODE STAR (GURU SMP)
+              - ID 1–20  : Konsep & Komponen Metode STAR (Situation, Task, Action, Result & Refleksi)
+              - ID 21–40 : Technology-Enabled Teaching (TET), Model SAMR & TPACK dalam Pembelajaran
+              - ID 41–60 : Praktik Baik Pembelajaran Koding & Kecerdasan Artifisial (KKA) & Informatika SMP
+              - ID 61–80 : Teknik Dokumentasi, Pengukuran Dampak & Penyusunan Naskah/Presentasi Praktik Baik
+              - ID 81–100: Strategi Pengimbasan Guru, In-House Training (IHT), Komunitas Belajar & Resistensi
+           ========================================================================== */
+        const questionBank = [
+            // --- KATEGORI 1: KONSEP & KOMPONEN METODE STAR (ID 1–20) ---
+            {
+                id: 1,
+                category: "Metode STAR",
+                question: "Dalam menyusun laporan praktik baik menggunakan kerangka STAR, Bu Rina memulai tulisannya dengan memaparkan kondisi awal kelas IX yang pasif saat materi algoritma serta keterbatasan jumlah komputer di sekolah. Bagian ini termasuk komponen...",
+                hint: "Menjelaskan latar belakang masalah, konteks nyata, dan tantangan awal sebelum inovasi dilakukan.",
+                options: [
+                    "Situation (Situasi)",
+                    "Task (Tugas)",
+                    "Action (Aksi)",
+                    "Result (Hasil)"
+                ],
+                correct: 0,
+                explanation: "Situation (Situasi) memaparkan konteks nyata di sekolah, kondisi awal murid, serta akar permasalahan yang melatarbelakangi perlunya praktik baik."
+            },
+            {
+                id: 2,
+                category: "Metode STAR",
+                question: "Setelah mengidentifikasi rendahnya pemahaman konsep percabangan logika pada siswa kelas VIII, Pak Arman merumuskan target spesifik: 'Merancang pembelajaran berdiferensiasi berbasis proyek gim sederhana agar 85% siswa mampu menyusun struktur If-Else secara mandiri.' Rumusan ini merupakan komponen...",
+                hint: "Fokus pada peran, tanggung jawab, dan tujuan terukur yang harus dicapai oleh guru.",
+                options: [
+                    "Situation (Situasi)",
+                    "Task (Tugas / Tantangan)",
+                    "Action (Aksi Nyata)",
+                    "Result (Hasil & Refleksi)"
+                ],
+                correct: 1,
+                explanation: "Task (Tugas) menjelaskan tanggung jawab spesifik guru serta target atau tujuan yang ingin dicapai untuk menjawab tantangan pada bagian Situation."
+            },
+            {
+                id: 3,
+                category: "Metode STAR",
+                question: "Manakah narasi berikut yang paling tepat dikategorikan sebagai komponen 'Action' (Aksi) dalam naskah praktik baik pembelajaran Informatika SMP?",
+                hint: "Berisi langkah operasional konkret, strategi kreatif, dan pihak yang dilibatkan.",
+                options: [
+                    "Sebanyak 70% siswa mengalami kesulitan memahami sistem bilangan biner pada asesmen diagnostik.",
+                    "Guru menerapkan permainan kartu biner unplugged secara berkelompok lalu memandu siswa mengonversinya lewat simulasi interaktif di layar IFP.",
+                    "Nilai rata-rata kelas meningkat dari 64 menjadi 88 setelah dua siklus pembelajaran.",
+                    "Kepala sekolah menugaskan guru untuk meningkatkan literasi digital siswa kelas VII."
+                ],
+                correct: 1,
+                explanation: "Action menguraikan langkah-langkah nyata, metode, media, dan strategi yang dilakukan guru secara sistematis untuk menyelesaikan tantangan."
+            },
+            {
+                id: 4,
+                category: "Metode STAR",
+                question: "Pada bagian 'Result' (Hasil) dalam metode STAR, mengapa guru tidak cukup hanya menuliskan 'Pembelajaran menjadi sangat menyenangkan dan siswa terlihat aktif'?",
+                hint: "Hasil praktik baik harus kredibel, terukur secara kuantitatif maupun kualitatif, serta disertai refleksi.",
+                options: [
+                    "Karena kalimat tersebut terlalu panjang untuk dibaca dewan juri",
+                    "Karena bagian Result menuntut bukti dampak yang terukur (data asesmen, produk karya, umpan balik siswa) dan refleksi keberlanjutan",
+                    "Karena perasaan senang siswa tidak boleh dicantumkan dalam laporan pendidikan",
+                    "Karena bagian Result seharusnya hanya berisi daftar hadir guru"
+                ],
+                correct: 1,
+                explanation: "Komponen Result harus menyajikan bukti empiris perubahan perilaku/hasil belajar (data kuantitatif & kualitatif) serta refleksi faktor keberhasilan dan kendala."
+            },
+            {
+                id: 5,
+                category: "Metode STAR",
+                question: "Seorang guru menulis kalimat berikut di naskah praktik baiknya: 'Saya menyadari bahwa pembagian waktu pada fase eksplorasi kelompok masih kurang proporsional sehingga pada pertemuan berikutnya saya menambahkan pengatur waktu visual di layar.' Kalimat ini adalah bagian dari...",
+                hint: "Evaluasi diri guru terhadap proses yang telah dijalankan untuk perbaikan berkelanjutan.",
+                options: [
+                    "Identifikasi Masalah (Situation)",
+                    "Perumusan Tujuan (Task)",
+                    "Refleksi pada bagian Result",
+                    "Daftar Pustaka"
+                ],
+                correct: 2,
+                explanation: "Refleksi merupakan unsur penting di bagian Result yang menunjukkan kesadaran kritis guru atas kelebihan, kekurangan, dan rencana tindak lanjut."
+            },
+            {
+                id: 6,
+                category: "Metode STAR",
+                question: "Apa perbedaan mendasar antara laporan 'Praktik Baik' (Best Practice) berbasis metode STAR dengan 'Penelitian Tindakan Kelas' (PTK) formal?",
+                hint: "Perhatikan fokus pada kisah nyata solusi kreatif di lapangan dibanding prosedur hipotesis siklus akademik ketat.",
+                options: [
+                    "Praktik baik tidak memerlukan bukti data keberhasilan sama sekali",
+                    "Praktik baik berfokus pada narasi pengalaman nyata menerapkan solusi inovatif yang terbukti berhasil mengatasi masalah pembelajaran secara kontekstual",
+                    "Praktik baik hanya boleh dilakukan oleh kepala sekolah dan pengawas",
+                    "PTK tidak boleh menggunakan teknologi digital dalam pembelajarannya"
+                ],
+                correct: 1,
+                explanation: "Praktik baik menceritakan pengalaman autentik guru dalam memecahkan masalah nyata di kelas dengan strategi kreatif yang efektif dan dapat direplikasi."
+            },
+            {
+                id: 7,
+                category: "Metode STAR",
+                question: "Agar alur cerita metode STAR memiliki benang merah (koherensi) yang kuat dari awal hingga akhir, hubungan antara komponen 'Task' dan 'Result' harus bersifat...",
+                hint: "Apa yang ditargetkan di awal harus terjawab oleh bukti capaian di akhir.",
+                options: [
+                    "Saling bertolak belakang agar pembaca terkejut",
+                    "Selaras dan terukur, di mana indikator pada Result menjawab langsung target yang ditetapkan pada Task",
+                    "Terpisah menjadi dua bab yang tidak saling berkaitan",
+                    "Hanya membahas kendala teknis tanpa solusi"
+                ],
+                correct: 1,
+                explanation: "Koherensi STAR menuntut setiap tantangan (Situation) dan tujuan (Task) dijawab oleh langkah nyata (Action) dan dibuktikan capaiannya pada (Result)."
+            },
+            {
+                id: 8,
+                category: "Metode STAR",
+                question: "Dalam menyusun bagian 'Situation', Pak Dedi tidak hanya menyebutkan nilai ujian siswa yang rendah, tetapi juga menyertakan hasil asesmen awal gaya belajar dan wawancara singkat dengan siswa. Mengapa praktik ini sangat baik?",
+                hint: "Analisis akar masalah yang komprehensif melahirkan solusi yang tepat sasaran.",
+                options: [
+                    "Agar jumlah halaman laporan menjadi lebih tebal",
+                    "Memberikan dasar diagnostik yang kuat sehingga strategi pada tahap Action benar-benar sesuai kebutuhan murid",
+                    "Untuk membandingkan kelemahan siswa antar kelas secara terbuka",
+                    "Supaya guru tidak perlu membuat modul ajar"
+                ],
+                correct: 1,
+                explanation: "Data asesmen awal di bagian Situation membuktikan bahwa masalah dianalisis secara mendalam, bukan sekadar asumsi guru."
+            },
+            {
+                id: 9,
+                category: "Metode STAR",
+                question: "Ketika menuliskan komponen 'Action', guru sering terjebak hanya menyalin langkah-langkah umum RPP/Modul Ajar (pendahuluan, inti, penutup). Bagaimana cara memperbaikinya agar sesuai standar praktik baik STAR?",
+                hint: "Tonjolkan keunikan strategi, cara mengatasi hambatan di kelas, serta kolaborasi yang dibangun.",
+                options: [
+                    "Menghapus seluruh kegiatan inti pembelajaran",
+                    "Menonjolkan inovasi spesifik, keputusan pedagogis saat menghadapi kendala di kelas, dan bagaimana murid dilibatkan secara aktif",
+                    "Mengganti semua istilah pendidikan dengan bahasa asing",
+                    "Hanya mencantumkan tanggal pelaksanaan kegiatan"
+                ],
+                correct: 1,
+                explanation: "Action dalam STAR harus menyoroti 'bagaimana' guru mengeksekusi inovasi, menyesuaikan strategi di lapangan, dan menggerakkan ekosistem belajar."
+            },
+            {
+                id: 10,
+                category: "Metode STAR",
+                question: "Manakah judul praktik baik yang paling mencerminkan keterpaduan unsur solusi inovatif, konteks materi, dan dampak bagi siswa SMP?",
+                hint: "Judul yang baik bersifat spesifik, menarik, dan menggambarkan aksi serta tujuannya.",
+                options: [
+                    "Laporan Pembelajaran Informatika Semester Ganjil Tahun 2026",
+                    "Penerapan Model Unplugged-to-Scratch Berbantuan IFP untuk Meningkatkan Kemampuan Berpikir Komputasional Siswa Kelas VIII",
+                    "Penggunaan Komputer di Laboratorium Sekolah Menengah Pertama",
+                    "Cara Mengajar Guru di Era Digital Modern"
+                ],
+                correct: 1,
+                explanation: "Judul tersebut jelas memuat strategi/media (Unplugged-to-Scratch berbantuan IFP), tujuan/dampak (berpikir komputasional), dan subjek (siswa kelas VIII)."
+            },
+            {
+                id: 11,
+                category: "Metode STAR",
+                question: "Dalam konteks tantangan pembelajaran (Task), mengapa guru perlu memetakan pihak-pihak yang terlibat (seperti rekan sejawat, laboran, orang tua, atau komunitas)?",
+                hint: "Inovasi sekolah yang berkelanjutan membutuhkan dukungan ekosistem kolaboratif.",
+                options: [
+                    "Agar tanggung jawab mengajar sepenuhnya dialihkan ke pihak lain",
+                    "Untuk membangun kolaborasi sumber daya dan memastikan dukungan teknis maupun pedagogis berjalan lancar",
+                    "Supaya guru tidak perlu menyusun asesmen sumatif",
+                    "Karena aturan lomba mewajibkan minimal 20 orang terlibat"
+                ],
+                correct: 1,
+                explanation: "Identifikasi pemangku kepentingan di bagian Task/Action menunjukkan kemampuan guru berkolaborasi mengoptimalkan aset sekolah."
+            },
+            {
+                id: 12,
+                category: "Metode STAR",
+                question: "Bu Maya menerapkan kuis interaktif berbasis gestur tangan untuk materi keamanan data. Pada bagian 'Result', ia menampilkan grafik kenaikan ketuntasan belajar dari 52% menjadi 91% serta testimoni antusiasme siswa. Apa makna kombinasi data tersebut?",
+                hint: "Perpaduan antara angka objektif dan pengalaman belajar bermakna.",
+                options: [
+                    "Triangulasi bukti kuantitatif (ketuntasan nilai) dan kualitatif (keterlibatan & respons siswa)",
+                    "Pengulangan bagian Situation dalam bentuk grafik",
+                    "Bukti bahwa siswa tidak perlu lagi belajar mandiri di rumah",
+                    "Laporan penggunaan anggaran pembelian kamera"
+                ],
+                correct: 0,
+                explanation: "Kombinasi bukti kuantitatif (skor/persentase) dan kualitatif (testimoni/observasi) memperkuat validitas dampak pada bagian Result."
+            },
+            {
+                id: 13,
+                category: "Metode STAR",
+                question: "Jika dalam pelaksanaan tahap 'Action' terjadi kendala tak terduga—misalnya jaringan internet sekolah tiba-tiba terputus saat praktik aplikasi daring—bagaimana guru menuliskannya dalam naskah STAR?",
+                hint: "Kejujuran mengenai adaptasi solusi di lapangan justru menjadi nilai tambah utama.",
+                options: [
+                    "Menyembunyikan kejadian tersebut agar terlihat sempurna tanpa hambatan",
+                    "Menceritakan strategi mitigasi cepat yang dilakukan (misal beralih ke mode luring/kartu simulasi) sebagai bukti kelincahan pedagogis",
+                    "Menghentikan seluruh penulisan praktik baik karena dianggap gagal",
+                    "Menyalahkan penyedia layanan internet di bagian kesimpulan"
+                ],
+                correct: 1,
+                explanation: "Kemampuan beradaptasi (agility) saat menghadapi kendala di lapangan menunjukkan penguasaan kelas dan pemecahan masalah nyata guru."
+            },
+            {
+                id: 14,
+                category: "Metode STAR",
+                question: "Urutan logis penyusunan kerangka berpikir dalam metode STAR adalah...",
+                hint: "Mulai dari konteks masalah hingga bukti dampak dan pembelajaran bermakna.",
+                options: [
+                    "Situation -> Task -> Action -> Result",
+                    "Strategy -> Target -> Analysis -> Review",
+                    "System -> Technology -> Application -> Report",
+                    "Subject -> Topic -> Activity -> Rubric"
+                ],
+                correct: 0,
+                explanation: "STAR merupakan akronim dari Situation (Situasi), Task (Tugas/Tantangan), Action (Aksi), dan Result (Hasil & Refleksi)."
+            },
+            {
+                id: 15,
+                category: "Metode STAR",
+                question: "Dalam merumuskan 'Situation', kriteria masalah yang paling layak diangkat menjadi topik praktik baik pembelajaran adalah masalah yang...",
+                hint: "Pilih isu yang berdampak langsung pada kualitas belajar murid dan mendesak diselesaikan.",
+                options: [
+                    "Bersifat remeh dan tidak berkaitan dengan capaian pembelajaran murid",
+                    "Mendesak, nyata terjadi di kelas, menghambat kompetensi murid, dan berada dalam kendali guru untuk diintervensi",
+                    "Sudah diselesaikan sepenuhnya oleh kementerian pusat",
+                    "Hanya terjadi satu kali dalam lima tahun terakhir"
+                ],
+                correct: 1,
+                explanation: "Masalah praktik baik harus relevan dengan kebutuhan belajar murid, autentik di kelas guru, dan dapat dipecahkan melalui inovasi pedagogis."
+            },
+            {
+                id: 16,
+                category: "Metode STAR",
+                question: "Seorang guru menuliskan: 'Setelah melihat hasil refleksi, 3 siswa masih membutuhkan pendampingan tambahan dalam membaca diagram alir (flowchart), sehingga saya membuatkan klinik belajar sebaya 15 menit sepulang sekolah.' Sikap ini mencerminkan prinsip...",
+                hint: "Praktik baik tidak berhenti pada satu kali tampil, melainkan terus disempurnakan.",
+                options: [
+                    "Perbaikan berkelanjutan (Continuous Improvement) dan pembelajaran berpihak pada murid",
+                    "Penyeragaman kecepatan belajar seluruh siswa tanpa kecuali",
+                    "Pengabaian terhadap siswa yang tertinggal",
+                    "Penambahan beban tugas administratif"
+                ],
+                correct: 0,
+                explanation: "Tindak lanjut pasca-refleksi membuktikan komitmen guru memastikan setiap murid terlayani sesuai kebutuhannya."
+            },
+            {
+                id: 17,
+                category: "Metode STAR",
+                question: "Mengapa penggunaan kata ganti orang pertama ('Saya merancang...', 'Saya memfasilitasi...') justru dianjurkan dalam narasi praktik baik berbasis STAR?",
+                hint: "Praktik baik adalah kisah autentik pengalaman pribadi penulis sebagai agen perubahan.",
+                options: [
+                    "Karena penulis tidak boleh bekerja sama dengan guru lain",
+                    "Menegaskan peran aktif, kepemilikan gagasan, dan pengalaman langsung penulis dalam menggerakkan perubahan",
+                    "Karena aturan tata bahasa melarang kalimat pasif",
+                    "Agar laporan terlihat seperti buku harian pribadi"
+                ],
+                correct: 1,
+                explanation: "Narasi aktif orang pertama memperjelas kontribusi nyata guru dalam merancang dan mengeksekusi solusi di kelasnya."
+            },
+            {
+                id: 18,
+                category: "Metode STAR",
+                question: "Pada komponen 'Result', selain dampak pada hasil belajar kognitif siswa, dimensi dampak lain apa yang sangat dihargai dalam penilaian praktik baik?",
+                hint: "Perubahan budaya kelas, karakter profil pelajar, dan inspirasi bagi rekan guru.",
+                options: [
+                    "Perubahan karakter kolaborasi/kemandirian siswa serta ketertarikan rekan sejawat untuk mengadopsi strategi tersebut",
+                    "Jumlah likes pada foto pribadi guru di media sosial",
+                    "Merek perangkat keras yang dibeli sekolah",
+                    "Banyaknya halaman lampiran fotokopi"
+                ],
+                correct: 0,
+                explanation: "Dampak holistik mencakup peningkatan kompetensi murid, tumbuhnya budaya positif kelas, serta potensi replikasi oleh guru lain."
+            },
+            {
+                id: 19,
+                category: "Metode STAR",
+                question: "Saat menyusun bagian 'Task', Pak Hendra menetapkan indikator keberhasilan yang memenuhi prinsip SMART (Specific, Measurable, Achievable, Relevant, Time-bound). Manakah contoh yang sesuai?",
+                hint: "Memiliki angka target, keterampilan jelas, dan batas waktu pertemuan.",
+                options: [
+                    "Siswa menjadi lebih pintar menggunakan komputer di masa depan",
+                    "Dalam 3 kali pertemuan, minimal 80% siswa kelas IX mampu membuat prototipe aplikasi sederhana dan mempresentasikan alur logikanya",
+                    "Semua siswa menyukai pelajaran Informatika tanpa ujian",
+                    "Guru menguasai seluruh bahasa pemrograman di dunia"
+                ],
+                correct: 1,
+                explanation: "Rumusan tersebut spesifik (prototipe & presentasi logika), terukur (80%), realistis, relevan, dan berbatas waktu (3 pertemuan)."
+            },
+            {
+                id: 20,
+                category: "Metode STAR",
+                question: "Apa kunci utama agar bagian 'Action' dalam metode STAR mudah dipahami dan dapat direplikasi oleh guru dari sekolah lain?",
+                hint: "Sajikan tahapan secara kronologis, jelas alur kerja murid-gurunya, dan sertakan contoh perangkat ajarnya.",
+                options: [
+                    "Menggunakan istilah teknis rumit tanpa penjelasan operasional",
+                    "Menyusun langkah-langkah secara kronologis, sistematis, dan menjelaskan alasan pedagogis di balik setiap aktivitas",
+                    "Merahasiakan cara pembuatan media ajarnya agar tetap eksklusif",
+                    "Hanya menampilkan foto gedung sekolah dari luar"
+                ],
+                correct: 1,
+                explanation: "Sistematika yang runtut dan transparan memungkinkan praktik baik direplikasi dan diadaptasi di konteks sekolah lain."
+            },
+
+            // --- KATEGORI 2: TECHNOLOGY-ENABLED TEACHING (TET), SAMR & TPACK (ID 21–40) ---
+            {
+                id: 21,
+                category: "TET, SAMR & TPACK",
+                question: "Apa esensi utama dari konsep Technology-Enabled Teaching (TET) dalam praktik pembelajaran modern di jenjang SMP?",
+                hint: "Teknologi berperan sebagai katalisator pedagogi, bukan sekadar pajangan alat canggih.",
+                options: [
+                    "Menggantikan sepenuhnya peran guru di kelas dengan video rekaman",
+                    "Pemanfaatan teknologi secara strategis untuk memperkaya pedagogi, mempersonalisasi pengalaman belajar, dan meningkatkan keterlibatan aktif murid",
+                    "Mewajibkan setiap siswa membeli laptop berspesifikasi tinggi",
+                    "Memindahkan seluruh buku cetak ke format PDF tanpa interaksi"
+                ],
+                correct: 1,
+                explanation: "TET berfokus pada bagaimana teknologi memberdayakan proses mengajar dan belajar agar lebih interaktif, adaptif, dan bermakna."
+            },
+            {
+                id: 22,
+                category: "TET, SAMR & TPACK",
+                question: "Dalam model SAMR (Substitution, Augmentation, Modification, Redefinition), ketika guru meminta siswa mengetik esai di Google Docs menggantikan tulisan tangan di buku tulis tanpa memanfaatkan fitur kolaborasi atau komentar, aktivitas ini berada pada level...",
+                hint: "Teknologi hanya bertindak sebagai pengganti langsung alat lama tanpa perubahan fungsional berarti.",
+                options: [
+                    "Substitution (Substitusi)",
+                    "Augmentation (Augmentasi)",
+                    "Modification (Modifikasi)",
+                    "Redefinition (Redefinisi)"
+                ],
+                correct: 0,
+                explanation: "Substitution adalah tahap paling dasar SAMR di mana teknologi menggantikan alat konvensional secara langsung tanpa peningkatan fungsi pedagogis."
+            },
+            {
+                id: 23,
+                category: "TET, SAMR & TPACK",
+                question: "Siswa kelas IX menggunakan Google Docs untuk menyusun laporan proyek kelompok secara real-time, saling memberikan komentar perbaikan antaranggota, dan menerima umpan balik langsung dari guru di tepi dokumen. Dalam model SAMR, ini telah meningkat ke level...",
+                hint: "Desain tugas belajar dirancang ulang secara signifikan berkat fitur kolaborasi sinkron.",
+                options: [
+                    "Substitution",
+                    "Modification (Modifikasi)",
+                    "Offline Printing",
+                    "Passive Viewing"
+                ],
+                correct: 1,
+                explanation: "Modification terjadi ketika teknologi memungkinkan perancangan ulang tugas pembelajaran secara signifikan (kolaborasi real-time & umpan balik instan)."
+            },
+            {
+                id: 24,
+                category: "TET, SAMR & TPACK",
+                question: "Manakah contoh aktivitas pembelajaran Informatika SMP yang mencapai level tertinggi model SAMR, yaitu 'Redefinition' (Redefinisi)?",
+                hint: "Menciptakan tugas baru yang mustahil dilakukan tanpa teknologi digital.",
+                options: [
+                    "Siswa membaca salindia PowerPoint yang ditampilkan guru di proyektor",
+                    "Siswa mengerjakan soal pilihan ganda di Google Forms dengan koreksi nilai otomatis",
+                    "Siswa berkolaborasi lintas negara via konferensi video dengan pelajar SMP luar negeri untuk merancang aplikasi solusi iklim bersama dan memublikasikannya ke komunitas global",
+                    "Siswa menyalin kode program dari papan tulis ke aplikasi editor kode"
+                ],
+                correct: 2,
+                explanation: "Redefinition memungkinkan penciptaan pengalaman belajar baru yang sebelumnya tidak terbayangkan tanpa teknologi (kolaborasi global & publikasi nyata)."
+            },
+            {
+                id: 25,
+                category: "TET, SAMR & TPACK",
+                question: "Dalam kerangka TPACK (Technological Pedagogical Content Knowledge), seorang guru Informatika yang sangat mahir mengoperasikan layar IFP dan aplikasi 3D, tetapi muridnya tetap bingung memahami konsep jaringan komputer karena metode ceramah satu arah, menunjukkan kelemahan pada irisan...",
+                hint: "Kemampuan meramu teknologi dan materi ajar dengan strategi pembelajaran yang berpusat pada murid.",
+                options: [
+                    "Technological Knowledge (TK)",
+                    "Pedagogical Knowledge (PK) dan integrasi TPACK secara utuh",
+                    "Hardware Maintenance",
+                    "Administrasi Perkantoran"
+                ],
+                correct: 1,
+                explanation: "Penguasaan teknologi (TK) saja tidak cukup; guru membutuhkan Pedagogical Knowledge (PK) agar materi (CK) tersampaikan secara efektif kepada murid."
+            },
+            {
+                id: 26,
+                category: "TET, SAMR & TPACK",
+                question: "Sekolah baru saja memasang Interactive Flat Panel (IFP) di ruang kelas. Praktik baik Technology-Enabled Teaching dalam memanfaatkan IFP agar pembelajaran tidak sekadar 'menonton layar besar' adalah...",
+                hint: "Manfaatkan fitur multi-touch, anotasi kolaboratif, dan simulasi interaktif yang melibatkan siswa maju ke depan.",
+                options: [
+                    "Memutar film berdurasi 90 menit penuh setiap jam pelajaran",
+                    "Mengajak siswa maju berkolaborasi langsung di layar sentuh IFP untuk menyusun diagram alir, memanipulasi simulasi, dan mempresentasikan solusi kelompok",
+                    "Mengunci layar IFP agar tidak pernah disentuh oleh siswa",
+                    "Hanya menampilkan daftar hadir siswa selama pelajaran berlangsung"
+                ],
+                correct: 1,
+                explanation: "IFP dirancang untuk interaksi multi-sentuh kolaboratif yang mengubah layar kelas menjadi ruang kerja aktif bersama murid."
+            },
+            {
+                id: 27,
+                category: "TET, SAMR & TPACK",
+                question: "Menggunakan kuis digital interaktif (seperti Quizizz, Kahoot, atau gim kuis gestur) di awal pembelajaran untuk memetakan kesiapan belajar siswa secara instan dan menyesuaikan kelompok belajar termasuk ke dalam...",
+                hint: "Teknologi mendukung asesmen formatif cepat untuk pembelajaran berdiferensiasi.",
+                options: [
+                    "Asesmen formatif diagnostik berbasis TET untuk diferensiasi proses",
+                    "Hukuman akademik bagi siswa yang lambat menjawab",
+                    "Pengganti ujian akhir nasional",
+                    "Kegiatan hiburan tanpa tujuan pembelajaran"
+                ],
+                correct: 0,
+                explanation: "Asesmen formatif digital memberi data real-time kepada guru untuk segera menyesuaikan strategi pendampingan sesuai tingkat pemahaman siswa."
+            },
+            {
+                id: 28,
+                category: "TET, SAMR & TPACK",
+                question: "Pada level 'Augmentation' (Augmentasi) dalam model SAMR, teknologi menggantikan alat lama namun membawa peningkatan fungsional yang jelas. Manakah contoh yang tepat?",
+                hint: "Masih tugas serupa, tetapi ada fitur tambahan seperti umpan balik otomatis atau multimedia.",
+                options: [
+                    "Siswa membaca buku paket cetak halaman 40–45",
+                    "Siswa mengerjakan kuis daring yang langsung menampilkan skor, pembahasan instan, dan tautan materi pengayaan setelah dikirim",
+                    "Siswa mencatat rangkuman di buku tulis lalu difoto",
+                    "Guru membacakan soal ujian menggunakan mikrofon"
+                ],
+                correct: 1,
+                explanation: "Umpan balik instan dan analisis skor otomatis pada kuis digital merupakan peningkatan fungsional (Augmentation) dibanding kertas ujian biasa."
+            },
+            {
+                id: 29,
+                category: "TET, SAMR & TPACK",
+                question: "Prinsip 'Pedagogy Before Technology' (Pedagogi Sebelum Teknologi) dalam TET bermakna bahwa saat merancang pembelajaran, guru harus terlebih dahulu menentukan...",
+                hint: "Alat mengikuti tujuan belajar, bukan tujuan belajar dipaksakan mengikuti tren aplikasi.",
+                options: [
+                    "Aplikasi viral terbaru di media sosial sebelum membaca capaian pembelajaran",
+                    "Tujuan pembelajaran, kebutuhan murid, dan strategi aktivitas belajar, baru kemudian memilih teknologi yang paling tepat mendukungnya",
+                    "Merek gawai termahal yang harus dibeli sekolah",
+                    "Jumlah animasi transisi pada setiap slide presentasi"
+                ],
+                correct: 1,
+                explanation: "Teknologi hanyalah alat bantu; keputusan pedagogis dan kebutuhan kompetensi murid harus selalu menjadi titik berangkat utama."
+            },
+            {
+                id: 30,
+                category: "TET, SAMR & TPACK",
+                question: "Bagaimana penerapan TET dapat mendukung pembelajaran berdiferensiasi (konten, proses, produk) pada mata pelajaran Informatika kelas IX?",
+                hint: "Memberikan ragam pilihan sumber belajar digital dan kebebasan format karya akhir siswa.",
+                options: [
+                    "Mewajibkan seluruh siswa membuat produk persis sama menggunakan satu template kaku",
+                    "Menyediakan pilihan sumber belajar (video tutorial, infografis interaktif, modul teks) serta membebaskan siswa memilih media karya digital (gim, animasi, atau web)",
+                    "Mematikan akses internet selama proyek berlangsung",
+                    "Memberikan soal ujian yang berbeda tanpa tujuan belajar yang sama"
+                ],
+                correct: 1,
+                explanation: "Teknologi mempermudah penyediaan beragam modalitas belajar (diferensiasi konten) dan variasi ekspresi karya (diferensiasi produk)."
+            },
+            {
+                id: 31,
+                category: "TET, SAMR & TPACK",
+                question: "Seorang guru Informatika memanfaatkan simulasi virtual interaktif (seperti PhET atau Cisco Packet Tracer) untuk memvisualisasikan aliran paket data dalam jaringan komputer sebelum praktik kabel fisik. Dalam TPACK, ini merupakan wujud kuat dari...",
+                hint: "Memilih teknologi spesifik yang paling tepat untuk memvisualisasikan konsep materi yang abstrak.",
+                options: [
+                    "Technological Content Knowledge (TCK)",
+                    "Administrative Management",
+                    "Physical Education Skill",
+                    "Financial Auditing"
+                ],
+                correct: 0,
+                explanation: "TCK adalah pemahaman tentang bagaimana teknologi dapat merepresentasikan dan mempermudah pemahaman konsep materi pelajaran tertentu."
+            },
+            {
+                id: 32,
+                category: "TET, SAMR & TPACK",
+                question: "Dalam penerapan TET yang inklusif bagi murid berkebutuhan khusus atau yang memiliki hambatan membaca teks panjang, fitur teknologi apa yang dapat dioptimalkan guru?",
+                hint: "Manfaatkan fitur aksesibilitas bawaan sistem operasi dan aplikasi belajar.",
+                options: [
+                    "Memperkecil ukuran huruf menjadi 8 pt agar muat satu halaman",
+                    "Mengaktifkan fitur Text-to-Speech (pembaca layar), takarir otomatis (closed captions), dan pengaturan kontras tinggi",
+                    "Melarang siswa menggunakan alat bantu dengar maupun kacamata",
+                    "Hanya memberikan materi dalam bentuk rekaman suara tanpa teks"
+                ],
+                correct: 1,
+                explanation: "Teknologi aksesibilitas memastikan setiap murid memperoleh hak akses belajar yang setara dan nyaman."
+            },
+            {
+                id: 33,
+                category: "TET, SAMR & TPACK",
+                question: "Model pembelajaran 'Flipped Classroom' (Kelas Terbalik) sering dipadukan dengan TET. Bagaimana alur praktik baik Flipped Classroom yang efektif di SMP?",
+                hint: "Eksplorasi konsep dasar dilakukan di rumah lewat video singkat, sehingga waktu di kelas fokus untuk praktik dan diskusi mendalam.",
+                options: [
+                    "Siswa menonton ceramah 1 jam di kelas lalu mengerjakan seluruh proyek rumit sendirian di rumah",
+                    "Siswa menyimak video micro-learning interaktif di rumah sebelum tatap muka, lalu jam pelajaran di kelas digunakan untuk praktik koding, diskusi, dan pendampingan langsung",
+                    "Guru tidak hadir di kelas karena semua materi sudah ada di YouTube",
+                    "Siswa diminta menghafal buku teks di rumah tanpa ada aktivitas di kelas"
+                ],
+                correct: 1,
+                explanation: "Flipped Classroom memaksimalkan waktu tatap muka bersama guru untuk aktivitas berpikir tingkat tinggi (analisis, kreasi, pemecahan masalah)."
+            },
+            {
+                id: 34,
+                category: "TET, SAMR & TPACK",
+                question: "Apa indikator utama bahwa integrasi teknologi di ruang kelas telah berhasil meningkatkan 'Student Agency' (kemandirian dan kepemilikan belajar murid)?",
+                hint: "Murid aktif mengambil keputusan, mengeksplorasi solusi, dan mengevaluasi karyanya sendiri.",
+                options: [
+                    "Murid duduk diam mendengarkan instruksi guru dari menit pertama hingga akhir",
+                    "Murid mampu memilih alat digital yang sesuai, memecahkan bug secara kolaboratif, dan melakukan refleksi progres belajarnya secara mandiri",
+                    "Murid hanya menyalin kode program dari internet tanpa memahami cara kerjanya",
+                    "Guru mengendalikan seluruh layar komputer siswa dari meja depan sepanjang waktu"
+                ],
+                correct: 1,
+                explanation: "TET yang transformatif memberdayakan murid menjadi subjek aktif yang mandiri dan bertanggung jawab atas proses belajarnya."
+            },
+            {
+                id: 35,
+                category: "TET, SAMR & TPACK",
+                question: "Ketika memilih platform digital baru untuk pembelajaran kelas IX, pertimbangan etis dan keamanan data apa yang wajib dilakukan guru terlebih dahulu?",
+                hint: "Lindungi privasi data pribadi siswa di bawah umur.",
+                options: [
+                    "Memilih aplikasi gratis tanpa peduli apakah aplikasi menjual data lokasi siswa",
+                    "Memastikan platform mematuhi kebijakan perlindungan data anak, aman tanpa iklan berbahaya, dan tidak mewajibkan pengungkapan data pribadi sensitif",
+                    "Meminta siswa menggunakan akun email pribadi orang tua untuk semua situs",
+                    "Membagikan daftar NISN dan nomor telepon siswa di forum publik aplikasi"
+                ],
+                correct: 1,
+                explanation: "Keamanan digital dan perlindungan privasi murid adalah prasyarat mutlak dalam setiap adopsi teknologi pendidikan."
+            },
+            {
+                id: 36,
+                category: "TET, SAMR & TPACK",
+                question: "Papan tulis digital kolaboratif (seperti Padlet, Miro, atau Canva Whiteboard) yang ditampilkan di IFP sangat efektif untuk tahap curah pendapat (brainstorming). Keunggulan pedagogis utamanya adalah...",
+                hint: "Memberi ruang suara yang adil bagi siswa pemalu sekalipun.",
+                options: [
+                    "Hanya siswa yang duduk di bangku paling depan yang bisa berpendapat",
+                    "Seluruh siswa dapat menuliskan ide secara serentak, mengelompokkan gagasan secara visual, dan saling memberi apresiasi secara inklusif",
+                    "Menghapus otomatis semua ide siswa setelah 5 detik",
+                    "Menggantikan kebutuhan diskusi lisan di dalam kelompok"
+                ],
+                correct: 1,
+                explanation: "Kanvas kolaboratif digital mendorong partisipasi merata (equitable participation) dari seluruh murid di kelas."
+            },
+            {
+                id: 37,
+                category: "TET, SAMR & TPACK",
+                question: "Dalam kerangka TPACK, komponen 'Technological Pedagogical Knowledge' (TPK) merujuk pada pemahaman guru tentang...",
+                hint: "Bagaimana cara mengajar dan dinamika kelas berubah ketika teknologi tertentu digunakan.",
+                options: [
+                    "Cara memperbaiki komponen motherboard yang rusak",
+                    "Bagaimana pemanfaatan teknologi tertentu dapat mengubah strategi pengajaran, interaksi kelas, dan manajemen aktivitas belajar murid",
+                    "Sejarah penemuan komputer generasi pertama",
+                    "Rumus matematika dalam enkripsi RSA"
+                ],
+                correct: 1,
+                explanation: "TPK adalah pengetahuan mengenai kapabilitas pedagogis berbagai teknologi dan bagaimana memilih strategi mengajar yang selaras dengannya."
+            },
+            {
+                id: 38,
+                category: "TET, SAMR & TPACK",
+                question: "Untuk menghindari 'Cognitive Load' (beban kognitif berlebih) saat menggunakan media digital interaktif di kelas, praktik baik desain tampilan layar yang tepat adalah...",
+                hint: "Prinsip kesederhanaan visual agar fokus siswa tertuju pada inti pembelajaran.",
+                options: [
+                    "Memenuhi layar dengan berbagai GIF bergerak, teks penuh warna-warni, dan musik latar keras",
+                    "Menerapkan tata letak bersih, kontras teks jelas, petunjuk ringkas, dan fokus pada satu konsep utama per layar",
+                    "Menulis seluruh isi bab buku ke dalam satu slide presentasi",
+                    "Menggunakan jenis huruf sambung dekoratif berukuran kecil"
+                ],
+                correct: 1,
+                explanation: "Desain instruksional yang bersih mengurangi gangguan visual sehingga memori kerja murid fokus memproses materi inti."
+            },
+            {
+                id: 39,
+                category: "TET, SAMR & TPACK",
+                question: "Bagaimana pemanfaatan portofolio digital (E-Portfolio) berbasis web atau Google Sites mendukung asesmen autentik dalam TET?",
+                hint: "Merekam perjalanan proses berpikir dan perkembangan karya siswa dari waktu ke waktu.",
+                options: [
+                    "Hanya menyimpan satu nilai angka ujian akhir semester",
+                    "Mendokumentasikan proses perancangan, draf, revisi, karya akhir, hingga refleksi belajar siswa secara berkelanjutan",
+                    "Menghapus karya siswa yang belum sempurna agar terlihat bagus",
+                    "Menggantikan rapor resmi sekolah"
+                ],
+                correct: 1,
+                explanation: "E-Portfolio menampilkan bukti autentik pertumbuhan kompetensi murid (proses dan produk) secara utuh."
+            },
+            {
+                id: 40,
+                category: "TET, SAMR & TPACK",
+                question: "Saat menggunakan teknologi pembelajaran berbasis gim (Game-Based Learning) seperti kuis gestur tangan di kelas, bagaimana guru menjaga agar esensi pembelajaran tetap kuat dan tidak sekadar bermain?",
+                hint: "Kaitkan tantangan gim dengan capaian kompetensi dan lakukan debriefing/refleksi setelah bermain.",
+                options: [
+                    "Membiarkan siswa bermain tanpa membahas mengapa sebuah jawaban benar atau salah",
+                    "Menyusun soal berbasis studi kasus HOTS dan memfasilitasi diskusi refleksi/pembahasan setelah sesi permainan berakhir",
+                    "Menjadikan skor gim sebagai satu-satunya nilai rapor semester",
+                    "Mematikan seluruh penjelasan materi sebelum bermain"
+                ],
+                correct: 1,
+                explanation: "Debriefing dan refleksi pasca-gim mengonversi keseruan bermain menjadi pemahaman konsep yang mendalam dan bertahan lama."
+            },
+
+            // --- KATEGORI 3: PRAKTIK BAIK KKA & INFORMATIKA SMP (ID 41–60) ---
+            {
+                id: 41,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Sebuah SMP di daerah pinggiran hanya memiliki 5 unit komputer berfungsi untuk 32 siswa dalam satu kelas, namun guru ingin mengajarkan konsep algoritma dan dekomposisi. Strategi praktik baik yang paling efektif adalah...",
+                hint: "Gabungkan aktivitas fisik tanpa komputer (Unplugged) dengan rotasi stasiun komputasi.",
+                options: [
+                    "Menunda materi koding hingga sekolah membeli 32 komputer baru",
+                    "Menerapkan pendekatan Unplugged Coding (permainan kartu instruksi/peta jalur) dilanjutkan model Station Rotation secara berkelompok pada 5 komputer yang ada",
+                    "Guru mendemonstrasikan koding sendirian di depan kelas sementara 32 siswa mencatat",
+                    "Mengganti pelajaran Informatika dengan menyalin definisi perangkat keras"
+                ],
+                correct: 1,
+                explanation: "Pendekatan Unplugged-to-Plugged dengan Station Rotation menjamin seluruh siswa mengalami logika komputasional secara aktif meski sarana terbatas."
+            },
+            {
+                id: 42,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Dalam pembelajaran Koding dan Kecerdasan Artifisial (KKA) di SMP, mengapa memulai dari 'Unplugged Computing' sebelum menyentuh aplikasi pemrograman visual (seperti Scratch/Blockly) sangat dianjurkan?",
+                hint: "Memisahkan pemahaman logika berpikir dari kerumitan sintaks atau antarmuka perangkat lunak.",
+                options: [
+                    "Karena komputer sekolah tidak boleh sering dinyalakan",
+                    "Membantu siswa membangun model mental logika (pola, urutan, percabangan) secara konkret sebelum menerjemahkannya ke bahasa mesin",
+                    "Agar siswa tidak perlu belajar menggunakan mouse dan keyboard",
+                    "Karena pemrograman visual hanya untuk tingkat perguruan tinggi"
+                ],
+                correct: 1,
+                explanation: "Aktivitas unplugged meminimalkan hambatan teknis antarmuka sehingga siswa fokus menguasai struktur logika berpikir komputasional."
+            },
+            {
+                id: 43,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Untuk memperkenalkan cara kerja Machine Learning (Pembelajaran Mesn) kepada siswa SMP secara interaktif dan mudah dipahami, alat praktik baik manakah yang paling tepat digunakan?",
+                hint: "Siswa dapat melatih model pengenalan gambar, suara, atau pose secara langsung tanpa menulis kode rumit.",
+                options: [
+                    "Menginstal server Linux berbasis teks dari nol",
+                    "Google Teachable Machine dipadukan dengan integrasi Scratch/aplikasi web sederhana",
+                    "Menghitung rumus kalkulus turunan parsial di papan tulis",
+                    "Mengetik ulang ribuan baris kode C++ dari buku"
+                ],
+                correct: 1,
+                explanation: "Teachable Machine memungkinkan siswa SMP mengalami langsung siklus pelatihan AI: mengumpulkan dataset, melatih model, dan menguji akurasi."
+            },
+            {
+                id: 44,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Saat siswa melatih model AI pengenal gambar buah di Teachable Machine, ternyata model gagal mengenali apel hijau karena seluruh data latih yang dimasukkan siswa hanya berupa foto apel merah. Pelajaran penting AI apa yang harus ditekankan guru?",
+                hint: "Kualitas dan keberagaman data latih menentukan kecerdasan serta keadilan model AI.",
+                options: [
+                    "Komputer selalu lebih pintar daripada manusia",
+                    "Pentingnya kualitas, keragaman dataset (data diversity), serta dampak bias data pada keputusan AI",
+                    "Kamera laptop tidak mampu menangkap warna hijau",
+                    "AI tidak memerlukan data latih untuk mengenali objek"
+                ],
+                correct: 1,
+                explanation: "Eksperimen ini mengajarkan konsep fundamental AI: 'Garbage In, Garbage Out' dan bagaimana kurangnya keragaman data memicu bias algoritmik."
+            },
+            {
+                id: 45,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Beberapa siswa kelas IX mulai menggunakan AI Generatif (seperti ChatGPT atau Gemini) untuk mengerjakan tugas membuat teks atau kode program dengan cara menyalin mentah seluruh jawabannya. Praktik baik pedagogis guru menghadapi fenomena ini adalah...",
+                hint: "Arahkan AI sebagai mitra berpikir kritis dan tutor, bukan mesin pembuat tugas instan.",
+                options: [
+                    "Melarang total pembahasan tentang AI di lingkungan sekolah",
+                    "Merancang tugas berbasis proses & verifikasi kritis di mana siswa wajib menyertakan log prompt, memeriksa kebenaran fakta (halusinasi AI), dan memodifikasi kode secara mandiri",
+                    "Memberikan nilai 100 bagi siswa yang paling cepat menyalin jawaban AI",
+                    "Berhenti memberikan tugas proyek kepada siswa"
+                ],
+                correct: 1,
+                explanation: "Literasi AI mengajarkan penggunaan AI secara etis, transparan, dan kritis dengan mewajibkan siswa memahami serta memverifikasi setiap keluaran AI."
+            },
+            {
+                id: 46,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Penerapan metode 'Pair Programming' (Pemrograman Berpasangan) dengan pembagian peran 'Driver' (pengetik kode) dan 'Navigator' (pengarah logika & pemeriksa bug) yang bertukar setiap 15 menit terbukti efektif karena...",
+                hint: "Meningkatkan kualitas kode sekaligus keterampilan komunikasi dan kolaborasi siswa.",
+                options: [
+                    "Satu siswa bisa tidur sementara temannya mengerjakan semua tugas",
+                    "Mendorong artikulasi berpikir komputasional, deteksi kesalahan lebih cepat, dan keadilan partisipasi dalam kelompok",
+                    "Mengurangi jumlah komputer yang harus dibeli sekolah menjadi setengahnya saja tanpa interaksi",
+                    "Membuat siswa berlomba mengetik secepat mungkin tanpa berdiskusi"
+                ],
+                correct: 1,
+                explanation: "Pair Programming melatih kemampuan komunikasi teknis, tinjauan sejawat (peer review) langsung, dan kolaborasi setara."
+            },
+            {
+                id: 47,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Ketika siswa mengalami 'bug' (kesalahan logika) pada proyek gim Scratch mereka dan langsung meminta guru memperbaikinya, respons praktik baik guru yang menumbuhkan kemandirian adalah...",
+                hint: "Gunakan pertanyaan pemantik (scaffolding) agar siswa menemukan sendiri letak kesalahannya.",
+                options: [
+                    "Langsung mengambil alih mouse dan memperbaiki kode siswa hingga selesai",
+                    "Mengajukan pertanyaan pemantik seperti 'Blok kode mana yang mengatur kondisi skor ini? Mari kita telusuri langkah demi langkah'",
+                    "Menyuruh siswa menghapus seluruh proyek dan mengulang dari awal",
+                    "Memarahi siswa karena tidak teliti membaca modul"
+                ],
+                correct: 1,
+                explanation: "Scaffolding melalui pertanyaan pemantik melatih keterampilan debugging sistematis dan ketangguhan (resilience) siswa."
+            },
+            {
+                id: 48,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Dalam kerangka pengajaran pemrograman bertahap 'PRIMM' (Predict, Run, Investigate, Modify, Make), mengapa siswa diminta melakukan tahap 'Predict' (memprediksi keluaran kode) sebelum menekan tombol 'Run'?",
+                hint: "Mencegah siswa sekadar mencoba-coba secara acak tanpa membaca alur logika program.",
+                options: [
+                    "Untuk menghemat daya listrik komputer laboratorium",
+                    "Melatih siswa membaca dan menelusuri alur logika program secara sadar sebelum melihat hasil eksekusinya",
+                    "Karena tombol Run di aplikasi sering rusak",
+                    "Agar siswa menghafal posisi menu pada layar"
+                ],
+                correct: 1,
+                explanation: "Tahap Predict dalam PRIMM memaksa otak siswa melakukan penelusuran kode (code tracing) sehingga pemahaman logika jauh lebih kuat."
+            },
+            {
+                id: 49,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Untuk mengintegrasikan kearifan lokal dengan pembelajaran KKA di SMP, proyek kreatif manakah yang paling kontekstual bagi siswa?",
+                hint: "Hubungkan teknologi koding/AI dengan budaya, lingkungan, atau permasalahan nyata di sekitar sekolah.",
+                options: [
+                    "Membuat aplikasi kuis interaktif pengenalan aksara daerah/batik nusantara atau klasifikasi sampah organik-anorganik sekolah berbasis AI",
+                    "Menyalin tutorial gim luar negeri tanpa mengubah tema maupun bahasanya",
+                    "Menghafal daftar tahun rilis prosesor dari tahun 1970",
+                    "Mengetik ulang artikel ensiklopedia tentang sejarah internet"
+                ],
+                correct: 0,
+                explanation: "Proyek berbasis budaya lokal dan masalah nyata lingkungan sekolah meningkatkan relevansi, kepedulian, serta kreativitas murid."
+            },
+            {
+                id: 50,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Dalam pembelajaran Analisis Data di SMP kelas VIII menggunakan aplikasi pengolah lembar kerja (Spreadsheet), praktik baik berbasis inkuiri yang tepat adalah...",
+                hint: "Gunakan data autentik yang dekat dengan kehidupan siswa untuk diolah menjadi wawasan.",
+                options: [
+                    "Mengetik angka acak dari buku cetak lalu mewarnai sel tabel",
+                    "Mengumpulkan data nyata (misal survei waktu layar/screen time atau jenis sampah kantin), membersihkannya, memvisualisasikannya dalam grafik, dan menarik rekomendasi solusi",
+                    "Menghafal seluruh nama fungsi Excel dari huruf A sampai Z",
+                    "Membuat tabel perkalian 1 sampai 10 secara manual"
+                ],
+                correct: 1,
+                explanation: "Siklus analisis data autentik melatih literasi data dan kemampuan mengambil keputusan berbasis bukti."
+            },
+            {
+                id: 51,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Bagaimana praktik baik mengajarkan pilar 'Dekomposisi' (Decomposition) dalam Berpikir Komputasional kepada siswa kelas VII?",
+                hint: "Memecah masalah besar yang tampak rumit menjadi bagian-bagian kecil yang mudah dikelola.",
+                options: [
+                    "Meminta siswa langsung membuat gim kompleks lengkap dalam 30 menit",
+                    "Memandu siswa memecah proyek 'Pesta Pentas Seni Sekolah' atau 'Gim Tangkap Buah' menjadi sub-tugas kecil (karakter, skor, timer, latar) sebelum mulai mengode",
+                    "Menjelaskan definisi dekomposisi dari kamus besar bahasa Indonesia",
+                    "Menyuruh siswa menghapus bagian program yang sulit"
+                ],
+                correct: 1,
+                explanation: "Dekomposisi membantu siswa merencanakan proyek terstruktur sehingga masalah besar tidak terasa menakutkan."
+            },
+            {
+                id: 52,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Dalam materi Dampak Sosial Informatika & Etika AI, guru mengajak siswa berdiskusi mengenai fenomena 'Deepfake' dan pelanggaran hak cipta gambar AI. Strategi pembelajaran apa yang paling efektif membangun nalar kritis siswa?",
+                hint: "Libatkan siswa menganalisis dilema etika nyata dari berbagai sudut pandang.",
+                options: [
+                    "Debat terstruktur dan studi kasus dilema etika digital untuk merumuskan 'Piagam Etika Digital Kelas'",
+                    "Membacakan pasal undang-undang secara monoton selama dua jam",
+                    "Melarang siswa menggunakan kamera ponsel seumur hidup",
+                    "Memberikan soal benar-salah tanpa diskusi"
+                ],
+                correct: 0,
+                explanation: "Diskusi dilema etika mendorong kesadaran moral digital dan kemampuan berpikir kritis terhadap dampak teknologi."
+            },
+            {
+                id: 53,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Siswa di daerah tanpa koneksi internet stabil (blank spot) tetap dapat mempraktikkan pemrograman visual dan simulasi sains secara optimal melalui praktik baik...",
+                hint: "Gunakan perangkat lunak instalasi luring (offline installer) yang disimpan di server lokal atau flashdisk.",
+                options: [
+                    "Meminta siswa berjalan kaki mencari sinyal ke puncak bukit setiap jam pelajaran",
+                    "Menyediakan paket instalasi luring (Scratch Desktop, Blockly offline, PhET offline) pada komputer lab atau jaringan intranet lokal sekolah",
+                    "Menghapus praktik komputer dari jadwal pelajaran",
+                    "Hanya membaca gambar tangkapan layar aplikasi di buku"
+                ],
+                correct: 1,
+                explanation: "Ekosistem aplikasi offline/intranet memastikan ketimpangan akses internet tidak menghalangi hak siswa belajar koding."
+            },
+            {
+                id: 54,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Dalam proyek pembuatan aplikasi atau gim di akhir semester, guru mengadakan kegiatan 'Gallery Walk / Pameran Karya Digital' di kelas. Apa nilai pedagogis utama dari kegiatan ini?",
+                hint: "Siswa saling menguji karya teman, memberi umpan balik konstruktif, dan bangga atas proses belajarnya.",
+                options: [
+                    "Mengisi waktu kosong karena guru belum mengoreksi nilai",
+                    "Membangun budaya apresiasi, melatih komunikasi presentasi, serta memberikan masukan nyata pengguna (user testing) antar teman sebaya",
+                    "Mencari kesalahan teman untuk ditertawakan bersama",
+                    "Menggantikan seluruh rubrik penilaian guru"
+                ],
+                correct: 1,
+                explanation: "Gallery Walk menghadirkan audiens autentik bagi karya siswa sekaligus melatih empati dan keterampilan komunikasi."
+            },
+            {
+                id: 55,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Untuk menjembatani peralihan siswa dari pemrograman blok visual (Scratch) menuju pemrograman berbasis teks (Python) di kelas IX, praktik baik transisi yang paling mulus adalah...",
+                hint: "Tampilkan perbandingan berdampingan antara blok visual dan sintaks teks yang ekuivalen.",
+                options: [
+                    "Langsung meminta siswa menulis 200 baris kode Python tanpa pengenalan",
+                    "Menggunakan lingkungan pemrograman dual-mode (seperti EduBlocks atau MakeCode) yang memperlihatkan padanan blok visual dan kode Python secara berdampingan",
+                    "Melarang siswa mengingat konsep variabel yang dipelajari di Scratch",
+                    "Hanya fokus menghafal pesan error sintaks"
+                ],
+                correct: 1,
+                explanation: "Pemrograman dual-mode membantu siswa melihat bahwa struktur logika teks sama persis dengan blok visual yang sudah mereka kuasai."
+            },
+            {
+                id: 56,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Dalam mengajarkan konsep 'Prompt Engineering' (merancang perintah efektif pada AI Generatif) kepada siswa SMP, kerangka praktik baik apa yang perlu diajarkan?",
+                hint: "Perintah yang jelas memuat peran, konteks tugas, batasan, dan format keluaran.",
+                options: [
+                    "Mengetik satu kata acak lalu berharap AI membaca pikiran pengguna",
+                    "Menyusun prompt terstruktur yang mencakup Peran (Role), Konteks/Tujuan, Batasan yang jelas, serta melakukan verifikasi fakta atas hasilnya",
+                    "Menyalin prompt panjang milik orang lain tanpa memahami isinya",
+                    "Memasukkan data pribadi rahasia ke dalam prompt agar jawaban lebih akurat"
+                ],
+                correct: 1,
+                explanation: "Prompting terstruktur melatih kejelasan berpikir, artikulasi instruksi logis, dan kewaspadaan privasi data."
+            },
+            {
+                id: 57,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Apa tujuan utama melibatkan siswa dalam merancang 'Rubrik Penilaian Proyek' secara bersama-sama di awal pembelajaran berbasis proyek (PjBL) Informatika?",
+                hint: "Kejelasan ekspektasi kualitas membuat siswa lebih terarah dalam berkarya.",
+                options: [
+                    "Agar siswa bisa memberi nilai 100 kepada dirinya sendiri secara bebas",
+                    "Membangun pemahaman bersama mengenai kriteria kualitas karya (fungsionalitas, kreativitas, kejelasan kode) sehingga siswa mampu melakukan penilaian diri",
+                    "Mengurangi tugas guru dalam memeriksa hasil karya",
+                    "Mempercepat waktu pengerjaan proyek menjadi 10 menit"
+                ],
+                correct: 1,
+                explanation: "Transparansi rubrik memberdayakan metakognisi siswa untuk memantau kualitas karyanya selama proses pengerjaan."
+            },
+            {
+                id: 58,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Seorang guru memanfaatkan perangkat lunak simulator mikrokontroler daring (seperti Tinkercad Circuits / Wokwi) sebelum siswa merakit komponen fisik Arduino/ESP32. Manfaat praktik baik ini adalah...",
+                hint: "Mencegah kerusakan komponen fisik akibat salah rangkaian dan memberi kesempatan praktik di rumah.",
+                options: [
+                    "Membuat komponen fisik tidak pernah dibutuhkan lagi",
+                    "Siswa dapat menguji rangkaian elektronik dan kode secara aman tanpa risiko korsleting komponen serta dapat melanjutkan latihan dari rumah",
+                    "Menghilangkan kebutuhan belajar dasar kelistrikan",
+                    "Mempercepat pengisian baterai laptop"
+                ],
+                correct: 1,
+                explanation: "Simulasi sirkuit menghemat biaya komponen rusak dan memperluas jam latihan siswa di luar laboratorium."
+            },
+            {
+                id: 59,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Dalam kelas Informatika yang heterogen, terdapat beberapa siswa yang sangat cepat menyelesaikan tantangan koding dibanding teman-temannya. Praktik baik pengelolaan kelas yang efektif adalah...",
+                hint: "Berdayakan potensi mereka sekaligus beri tantangan pengayaan tingkat lanjut.",
+                options: [
+                    "Meminta mereka duduk diam tidak boleh melakukan apa pun hingga bel berbunyi",
+                    "Memberikan tantangan pengayaan (bonus level/fitur lanjutan) dan mengangkat mereka menjadi 'Tutor Sebaya' (Tech Mentors) bagi kelompok yang membutuhkan bantuan",
+                    "Menyuruh mereka mengerjakan tugas teman yang kesulitan",
+                    "Mengeluarkan mereka dari kelas lebih awal"
+                ],
+                correct: 1,
+                explanation: "Peran tutor sebaya dan tantangan pengayaan menjaga motivasi siswa mahir sekaligus memperkuat ekosistem saling bantu di kelas."
+            },
+            {
+                id: 60,
+                category: "Praktik Baik KKA & Informatika",
+                question: "Mengapa pencatatan 'Jurnal Belajar / Log Refleksi Harian' singkat di akhir sesi praktik koding sangat bermanfaat bagi siswa SMP?",
+                hint: "Membantu siswa mengonsolidasikan apa yang dipelajari dan hambatan yang berhasil diatasi.",
+                options: [
+                    "Sebagai syarat formalitas agar buku tulis penuh",
+                    "Melatih metakognisi siswa untuk merumuskan konsep baru yang dipahami, bug yang dipecahkan, serta pertanyaan untuk pertemuan berikutnya",
+                    "Agar guru tidak perlu memberikan umpan balik lisan",
+                    "Untuk menggantikan seluruh ujian praktik"
+                ],
+                correct: 1,
+                explanation: "Refleksi singkat di akhir sesi memperkuat retensi memori dan membantu guru memetakan miskonsepsi yang masih tersisa."
+            },
+
+            // --- KATEGORI 4: DOKUMENTASI, PENGUKURAN DAMPAK & PRESENTASI PRAKTIK BAIK (ID 61–80) ---
+            {
+                id: 61,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Dalam menyusun video dokumentasi praktik baik pembelajaran berdurasi 5–7 menit, kesalahan umum yang sering membuat video kurang komunikatif adalah...",
+                hint: "Video praktik baik harus menampilkan alur metode STAR secara ringkas, jernih, dan otentik.",
+                options: [
+                    "Menampilkan cuplikan interaksi nyata guru dan murid saat memecahkan masalah",
+                    "Menghabiskan 4 menit pertama hanya untuk menampilkan pembukaan seremonial, profil sekolah, dan musik tanpa narasi konteks masalah",
+                    "Menyertakan teks takarir (subtitle) dan grafik peningkatan hasil belajar",
+                    "Menampilkan testimoni singkat murid dan rekan sejawat"
+                ],
+                correct: 1,
+                explanation: "Video praktik baik harus langsung memikat pada 30 detik pertama dengan memaparkan tantangan nyata (Situation/Task) dan aksi inovatif."
+            },
+            {
+                id: 62,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Untuk mengukur peningkatan keterlibatan (engagement) murid selama penerapan media pembelajaran interaktif secara objektif, instrumen dokumentasi apa yang sebaiknya disiapkan guru?",
+                hint: "Gabungkan catatan observasi terstruktur dengan bukti interaksi nyata.",
+                options: [
+                    "Hanya mengandalkan ingatan guru di akhir semester",
+                    "Lembar observasi aktivitas murid (keaktifan bertanya, kolaborasi, penyelesaian tugas), rekaman aktivitas kelas, dan survei umpan balik murid",
+                    "Daftar nilai mata pelajaran lain",
+                    "Foto ruang guru saat jam istirahat"
+                ],
+                correct: 1,
+                explanation: "Instrumen observasi dan survei siswa memberikan bukti terukur bahwa peningkatan keaktifan benar-benar terjadi secara merata."
+            },
+            {
+                id: 63,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Saat mengambil foto maupun video kegiatan belajar murid untuk dipublikasikan pada kanal berbagi praktik baik (seperti PMM atau YouTube), prinsip etika perlindungan anak yang wajib diperhatikan adalah...",
+                hint: "Jaga martabat, privasi, dan keamanan identitas siswa di ruang publik digital.",
+                options: [
+                    "Menampilkan wajah murid yang sedang kesulitan belajar sebagai bahan candaan",
+                    "Memastikan konten mendidik, menjaga martabat murid, mendapatkan izin kebijakan sekolah/orang tua, dan tidak mengekspos data pribadi sensitif",
+                    "Mencantumkan alamat rumah dan nomor HP tiap murid di deskripsi video",
+                    "Merekam murid secara sembunyi-sembunyi di luar jam pelajaran"
+                ],
+                correct: 1,
+                explanation: "Publikasi dokumentasi pendidikan harus menjunjung tinggi etika, perlindungan privasi anak, dan nilai-nilai positif."
+            },
+            {
+                id: 64,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Manakah penyajian data hasil belajar (Result) yang paling efektif dan mudah dipahami pembaca dalam naskah maupun salindia presentasi praktik baik?",
+                hint: "Visualisasi perbandingan sebelum dan sesudah intervensi disertai narasi maknanya.",
+                options: [
+                    "Melampirkan 15 halaman tabel nilai mentah seluruh siswa tanpa ringkasan",
+                    "Menyajikan grafik perbandingan ketuntasan pre-test vs post-test beserta analisis singkat pergeseran kemampuan siswa",
+                    "Hanya menulis kalimat 'Nilai siswa naik drastis'",
+                    "Menampilkan rumus statistik rumit tanpa penjelasan kesimpulan"
+                ],
+                correct: 1,
+                explanation: "Grafik perbandingan pra- dan pasca-aksi yang ringkas disertai interpretasi makna membuat dampak inovasi langsung terlihat jelas."
+            },
+            {
+                id: 65,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Mengapa mengarsipkan tautan karya digital siswa (seperti link proyek Scratch, situs web portofolio, atau QR Code aplikasi) di dalam lampiran naskah praktik baik sangat disarankan?",
+                hint: "Memberikan bukti artefak autentik yang dapat diuji langsung oleh pembaca atau penilai.",
+                options: [
+                    "Agar file dokumen PDF menjadi sangat berat",
+                    "Menyediakan bukti artefak autentik (evidence-based) bahwa pembelajaran benar-benar menghasilkan produk kompetensi murid",
+                    "Supaya pembaca mengerjakan ulang tugas siswa",
+                    "Sebagai pengganti kata pengantar"
+                ],
+                correct: 1,
+                explanation: "Tautan artefak digital yang dapat diakses langsung meningkatkan kredibilitas dan transparansi bukti keberhasilan praktik baik."
+            },
+            {
+                id: 66,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Dalam presentasi praktik baik di hadapan dewan juri atau forum seminar guru dengan waktu terbatas (misalnya 10 menit), strategi penyampaian (pitching) yang paling efektif adalah...",
+                hint: "Fokus pada alur cerita masalah-solusi-dampak, hindari membaca teks slide kata demi kata.",
+                options: [
+                    "Memasukkan seluruh isi naskah 20 halaman ke dalam 40 slide penuh teks",
+                    "Menggunakan visual kuat (1 ide per slide), bercerita runtut sesuai alur STAR, dan mendemonstrasikan sekilas media/produk inovasinya",
+                    "Berbicara sangat cepat tanpa jeda agar semua definisi teori terbaca",
+                    "Menghabiskan 8 menit untuk membacakan biodata pribadi"
+                ],
+                correct: 1,
+                explanation: "Presentasi yang kuat memadukan visual yang bersih, alur cerita STAR yang menggugah, serta demonstrasi nyata karya."
+            },
+            {
+                id: 67,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Apa fungsi penggunaan 'Pre-test dan Post-test' yang setara dalam mengukur efektivitas sebuah praktik baik pembelajaran?",
+                hint: "Mengukur selisih capaian (N-Gain) pada kelompok murid yang sama sebelum dan sesudah perlakuan.",
+                options: [
+                    "Menghukum siswa yang nilainya rendah di awal",
+                    "Mengukur secara objektif seberapa besar peningkatan penguasaan konsep siswa setelah mengikuti strategi pembelajaran inovatif",
+                    "Membandingkan kecerdasan guru antar sekolah",
+                    "Mengisi jam pelajaran kosong di awal dan akhir tahun"
+                ],
+                correct: 1,
+                explanation: "Perbandingan pre-test dan post-test memberikan bukti kuantitatif langsung mengenai efektivitas intervensi pembelajaran."
+            },
+            {
+                id: 68,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Selain umpan balik dari murid, testimoni dari pihak manakah yang sangat memperkuat bukti dampak praktik baik pada bagian Result?",
+                hint: "Perspektif pengamat sejawat maupun pimpinan sekolah menambah objektivitas laporan.",
+                options: [
+                    "Rekan guru sejawat yang melakukan observasi kelas (peer observation) dan Kepala Sekolah",
+                    "Pedagang di luar pagar sekolah",
+                    "Komentar acak dari akun anonim di internet",
+                    "Keluarga penulis di rumah"
+                ],
+                correct: 0,
+                explanation: "Observasi rekan sejawat (peer observation) dan kepala sekolah memberikan validasi eksternal yang objektif terhadap proses di kelas."
+            },
+            {
+                id: 69,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Dalam mendokumentasikan audio pada video praktik baik di kelas yang ramai, praktik baik teknis sederhana yang membuat narasi guru terdengar jernih adalah...",
+                hint: "Kualitas suara yang jelas jauh lebih penting daripada resolusi kamera 4K.",
+                options: [
+                    "Merekam suara dari jarak 10 meter menggunakan mikrofon bawaan kamera tanpa peredam",
+                    "Menggunakan mikrofon clip-on/nirkabel pada guru dan merekam sulih suara (voice-over) di ruangan tenang untuk bagian narasi penjelasan",
+                    "Menambahkan musik latar bervolume lebih keras daripada suara narator",
+                    "Menghilangkan seluruh suara penjelasan dan hanya memakai gambar diam"
+                ],
+                correct: 1,
+                explanation: "Audio yang jernih memastikan pesan pedagogis dan langkah inovasi tersampaikan utuh kepada penonton."
+            },
+            {
+                id: 70,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Ketika merumuskan 'Rencana Tindak Lanjut' (RTL) di bagian akhir naskah praktik baik, poin apa yang menunjukkan visi keberlanjutan jangka panjang?",
+                hint: "Bagaimana inovasi ini akan dikembangkan lebih luas atau diintegrasikan ke program sekolah.",
+                options: [
+                    "Menghentikan penggunaan media inovatif setelah lomba selesai",
+                    "Mengintegrasikan modul ajar ke bank kurikulum sekolah, mengembangkan fitur lanjutan, dan mengimbaskannya melalui komunitas belajar guru",
+                    "Menyimpan seluruh perangkat di gudang agar tetap awet",
+                    "Menunggu perintah dinas sebelum mengajar lagi"
+                ],
+                correct: 1,
+                explanation: "RTL yang visioner memastikan praktik baik tidak berhenti sebagai proyek sesaat, tetapi menjadi budaya berkelanjutan."
+            },
+            {
+                id: 71,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Mengapa mencantumkan 'Keterbatasan atau Tantangan yang Masih Dihadapi' secara jujur di bagian refleksi justru meningkatkan kredibilitas karya praktik baik?",
+                hint: "Menunjukkan sikap ilmiah, objektif, dan realistis seorang pendidik.",
+                options: [
+                    "Karena juri menyukai laporan yang gagal total",
+                    "Menunjukkan kejujuran akademik, pemikiran reflektif yang matang, dan kesiapan melakukan penyempurnaan di siklus berikutnya",
+                    "Agar guru lain tidak berani meniru praktik tersebut",
+                    "Untuk menutupi kesalahan pengetikan naskah"
+                ],
+                correct: 1,
+                explanation: "Tidak ada inovasi yang sempurna; mengakui ruang perbaikan membuktikan kedewasaan profesional dan refleksi autentik guru."
+            },
+            {
+                id: 72,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Dalam menyusun instrumen survei umpan balik siswa setelah pembelajaran TET, jenis pertanyaan apa yang menghasilkan data paling kaya untuk perbaikan guru?",
+                hint: "Kombinasikan skala penilaian cepat dengan pertanyaan terbuka singkat.",
+                options: [
+                    "Hanya satu pertanyaan: 'Apakah kamu suka gurumu? (Ya/Tidak)'",
+                    "Kombinasi skala Likert (kemudahan memahami materi, kejelasan media) dan pertanyaan terbuka ('Bagian mana yang paling membantumu belajar & apa yang perlu diperbaiki?')",
+                    "50 pertanyaan pilihan ganda tentang biografi penemu komputer",
+                    "Pertanyaan wajib mencantumkan nama lengkap dan alamat rumah"
+                ],
+                correct: 1,
+                explanation: "Kombinasi skala dan pertanyaan terbuka memberi gambaran terukur sekaligus wawasan kualitatif langsung dari sudut pandang murid."
+            },
+            {
+                id: 73,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Bagaimana cara mendokumentasikan proses kerja kelompok siswa dalam proyek koding agar terlihat perkembangan karyanya dari hari ke hari?",
+                hint: "Gunakan papan progres atau jurnal sprint sederhana seperti pada pengembangan perangkat lunak.",
+                options: [
+                    "Hanya memotret siswa saat memegang sertifikat di akhir semester",
+                    "Menggunakan papan progres (Kanban: To Do, Doing, Done) dan tangkapan layar versi awal (prototipe) hingga versi akhir (revisi)",
+                    "Menghapus semua draf lama siswa setelah proyek selesai",
+                    "Mencatat kehadiran siswa saja"
+                ],
+                correct: 1,
+                explanation: "Dokumentasi evolusi prototipe memperlihatkan proses berpikir, iterasi perbaikan, dan kerja sama tim secara nyata."
+            },
+            {
+                id: 74,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Saat membagikan perangkat ajar praktik baik (Modul Ajar, LKPD, Aplikasi Kuis) di platform berbagi guru, praktik baik lisensi dan atribusi yang disarankan adalah...",
+                hint: "Memudahkan guru lain memodifikasi sesuai konteks sekolahnya dengan tetap menghargai pencipta asli.",
+                options: [
+                    "Mengunci seluruh file dengan sandi berbayar",
+                    "Menyertakan panduan penggunaan singkat dan lisensi terbuka seperti Creative Commons (CC BY-SA / CC BY-NC)",
+                    "Menghapus nama penulis asli dari dokumen",
+                    "Hanya membagikan tangkapan layar buram"
+                ],
+                correct: 1,
+                explanation: "Lisensi Creative Commons mendorong budaya berbagi dan adaptasi terbuka yang sehat di kalangan pendidik."
+            },
+            {
+                id: 75,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Dalam penulisan naskah praktik baik, penggunaan infografis alur kerja atau diagram metode STAR berfungsi untuk...",
+                hint: "Membantu pembaca menangkap keseluruhan kerangka inovasi dalam sekali pandang.",
+                options: [
+                    "Menggantikan seluruh penjelasan kalimat di dalam bab",
+                    "Menyederhanakan informasi kompleks menjadi visual terstruktur yang memperkuat pemahaman pembaca atas naskah",
+                    "Memenuhi kuota gambar minimal pada halaman sampul",
+                    "Menyamarkan kurangnya data hasil belajar"
+                ],
+                correct: 1,
+                explanation: "Infografis yang tepat sasaran mempercepat pemahaman pembaca terhadap alur inovasi dari Situation hingga Result."
+            },
+            {
+                id: 76,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Ketika menjawab pertanyaan kritis dari penguji atau peserta seminar mengenai 'Apakah praktik baik ini bisa diterapkan di sekolah dengan fasilitas minim?', jawaban praktik baik yang paling bijak adalah...",
+                hint: "Tekankan prinsip adaptabilitas inti pedagogisnya, bukan ketergantungan pada satu merek alat.",
+                options: [
+                    "Menjawab bahwa sekolah minim fasilitas tidak mungkin bisa menerapkannya",
+                    "Menjelaskan inti strategi pedagogisnya dan memberikan opsi adaptasi berjenjang (versi tanpa internet/unplugged hingga versi perangkat lengkap)",
+                    "Menyarankan sekolah tersebut menutup pelajaran Informatika",
+                    "Mengalihkan pembicaraan ke topik lain"
+                ],
+                correct: 1,
+                explanation: "Praktik baik yang unggul memiliki fleksibilitas adaptasi (low-tech hingga high-tech) sehingga bermanfaat luas."
+            },
+            {
+                id: 77,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Mengapa penamaan file dokumentasi dan folder proyek praktik baik sejak hari pertama pelaksanaan (misal: `01_Asesmen_Awal`, `02_Modul_Ajar`, `03_Foto_Aksi`, `04_Data_Hasil`) sangat membantu guru?",
+                hint: "Manajemen arsip yang rapi mencegah hilangnya bukti penting saat menyusun laporan akhir.",
+                options: [
+                    "Agar kapasitas hardisk cepat penuh",
+                    "Memudahkan pelacakan bukti otentik sesuai tahapan STAR saat menyusun laporan maupun video",
+                    "Karena sistem operasi tidak bisa membuka folder tanpa nomor",
+                    "Supaya file tidak perlu dicadangkan ke cloud"
+                ],
+                correct: 1,
+                explanation: "Pengarsipan sistematis selaras struktur STAR menghemat waktu dan menjamin kelengkapan bukti."
+            },
+            {
+                id: 78,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Jika sebuah inovasi pembelajaran berhasil menurunkan jumlah siswa yang tidak mengumpulkan tugas dari 40% menjadi 5%, indikator dampak apa yang terukur dari data tersebut?",
+                hint: "Berkaitan dengan ketuntasan partisipasi dan tanggung jawab belajar murid.",
+                options: [
+                    "Peningkatan kepatuhan, motivasi penyelesaian tugas, dan keterlibatan aktif murid",
+                    "Penurunan standar penilaian guru",
+                    "Pengurangan jumlah jam tatap muka di sekolah",
+                    "Kenaikan biaya operasional laboratorium"
+                ],
+                correct: 0,
+                explanation: "Penurunan drastis tugas terbengkalai merupakan bukti kuat meningkatnya motivasi dan aksesibilitas tugas bagi murid."
+            },
+            {
+                id: 79,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Dalam menyusun abstrak atau ringkasan eksekutif naskah praktik baik (maksimal 250 kata), unsur apa saja yang wajib termuat secara padat?",
+                hint: "Ringkasan miniatur dari keseluruhan alur STAR.",
+                options: [
+                    "Hanya ucapan terima kasih kepada seluruh keluarga",
+                    "Latar belakang masalah, tujuan, metode/aksi inovatif yang dilakukan, hasil terukur utama, dan kesimpulan/implikasi",
+                    "Daftar seluruh referensi buku dari tahun 1990",
+                    "Jadwal pelajaran harian kelas VII sampai IX"
+                ],
+                correct: 1,
+                explanation: "Abstrak yang efektif merangkum inti Situation, Task, Action, dan Result secara padat dan informatif."
+            },
+            {
+                id: 80,
+                category: "Dokumentasi & Pengukuran Dampak",
+                question: "Apa bukti paling meyakinkan bahwa sebuah praktik baik memiliki 'Dampak Berkelanjutan' (Sustainability) di sekolah?",
+                hint: "Inovasi tetap berjalan dan berkembang bahkan setelah periode proyek/lomba berakhir.",
+                options: [
+                    "Media pembelajaran hanya digunakan satu kali saat pengambilan video",
+                    "Strategi tersebut diadopsi menjadi program rutin sekolah, digunakan oleh guru lain lintas mata pelajaran, dan terus diperbarui tiap semester",
+                    "Sertifikat penghargaan dipajang di ruang kepala sekolah",
+                    "Guru menyimpan rapat-rapat seluruh materi agar tidak ditiru"
+                ],
+                correct: 1,
+                explanation: "Keberlanjutan teruji ketika inovasi melembaga dalam ekosistem sekolah dan memberi manfaat jangka panjang bagi murid."
+            },
+
+            // --- KATEGORI 5: PENGIMBASAN GURU, IHT, KOMBEL & MENGATASI RESISTENSI (ID 81–100) ---
+            {
+                id: 81,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Setelah sukses menerapkan kuis interaktif dan IFP di kelasnya, Pak Bagas ingin mengimbaskan praktik baik tersebut kepada rekan guru senior di sekolah yang masih merasa takut merusak perangkat teknologi (technophobia). Pendekatan pengimbasan terbaik adalah...",
+                hint: "Bangun rasa aman psikologis dengan pendampingan personal yang ramah dan langkah kecil.",
+                options: [
+                    "Mengkritik guru senior di depan rapat karena metode mengajarnya ketinggalan zaman",
+                    "Menerapkan pendampingan sebaya (peer coaching) yang empatik, memulai dari fitur paling sederhana yang langsung memudahkan tugas guru, tanpa menghakimi",
+                    "Memberikan buku manual teknis setebal 300 halaman untuk dibaca sendiri",
+                    "Membiarkan guru senior tanpa bantuan karena dianggap sulit berubah"
+                ],
+                correct: 1,
+                explanation: "Empati, langkah kecil yang langsung terasa manfaatnya (quick wins), dan pendampingan tanpa menghakimi efektif meruntuhkan ketakutan teknologi."
+            },
+            {
+                id: 82,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Dalam merancang kegiatan In-House Training (IHT) pemanfaatan teknologi pembelajaran (TET) di sekolah agar tidak berhenti sebatas teori, format pelatihan yang paling efektif adalah...",
+                hint: "Terapkan prinsip 'Hands-on Workshop' di mana peserta langsung menghasilkan produk siap pakai di kelas.",
+                options: [
+                    "Seminar ceramah satu arah selama 6 jam tanpa praktik komputer",
+                    "Lokakarya praktik langsung (70% praktik, 30% konsep) dengan pendampingan mentor hingga tiap guru menghasilkan 1 media/modul siap pakai esok hari",
+                    "Menonton rekaman webinar nasional bersama-sama di aula",
+                    "Membagikan tautan video tutorial di grup WhatsApp tanpa tindak lanjut"
+                ],
+                correct: 1,
+                explanation: "IHT berbasis praktik menghasilkan produk (output-oriented) memastikan guru langsung memiliki kepercayaan diri untuk menerapkannya di kelas."
+            },
+            {
+                id: 83,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Bagaimana peran 'Komunitas Belajar' (Kombel) di dalam sekolah maupun MGMP Informatika dalam menjaga konsistensi penerapan praktik baik?",
+                hint: "Wadah kolaborasi rutin untuk berbagi solusi, melakukan bedah perangkat ajar, dan refleksi bersama.",
+                options: [
+                    "Sebagai tempat mengeluhkan beban kerja tanpa mencari solusi",
+                    "Menjadi ruang aman untuk berbagi praktik baik, melakukan Lesson Study (open class & refleksi), serta memecahkan kendala kelas secara kolaboratif",
+                    "Hanya berkumpul setahun sekali saat acara perpisahan",
+                    "Ajang pamer kecanggihan gawai pribadi antar anggota"
+                ],
+                correct: 1,
+                explanation: "Komunitas belajar yang aktif menumbuhkan budaya belajar sepanjang hayat dan kolaborasi antarpendidik."
+            },
+            {
+                id: 84,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Seorang rekan guru mata pelajaran IPS tertarik menggunakan game kuis gestur tangan buatan guru Informatika, tetapi ia bingung cara mengganti soal-soalnya. Praktik baik pengimbasan yang solutif adalah...",
+                hint: "Sediakan templat yang ramah pengguna (user-friendly) atau bantu penyesuaian awal.",
+                options: [
+                    "Menyuruh guru IPS belajar bahasa pemrograman JavaScript dari dasar selama 6 bulan",
+                    "Menyediakan format templat soal yang mudah diedit (atau fitur impor soal) disertai sesi pendampingan 20 menit hingga ia mahir",
+                    "Menolak berbagi karena itu hanya khusus mata pelajaran Informatika",
+                    "Meminta bayaran mahal untuk setiap kali pergantian soal"
+                ],
+                correct: 1,
+                explanation: "Menurunkan hambatan teknis melalui templat siap edit mempercepat adopsi inovasi lintas mata pelajaran."
+            },
+            {
+                id: 85,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Dalam siklus 'Lesson Study' (Plan - Do - See) di komunitas belajar sekolah, ketika rekan guru sejawat mengamati kelas Anda (tahap Do & See), fokus utama pengamatan adalah...",
+                hint: "Fokus pada reaksi dan proses belajar murid, bukan mencari-cari kesalahan pribadi guru.",
+                options: [
+                    "Mencari kesalahan cara berpakaian dan gaya bicara guru di depan kelas",
+                    "Mengamati bagaimana murid merespons aktivitas belajar, kapan murid mulai aktif/kebingungan, serta bukti ketercapaian tujuan belajar",
+                    "Menghitung berapa kali guru tersenyum selama 40 menit",
+                    "Memberikan nilai angka kelulusan bagi guru yang diamati"
+                ],
+                correct: 1,
+                explanation: "Lesson Study berpusat pada pembelajaran murid (student-centered observation) untuk menyempurnakan desain pembelajaran bersama."
+            },
+            {
+                id: 86,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Salah satu alasan klasik resistensi guru terhadap teknologi baru adalah anggapan 'Menggunakan teknologi justru menambah beban kerja dan menyita waktu persiapan'. Bagaimana strategi mematahkan anggapan tersebut?",
+                hint: "Tunjukkan teknologi yang justru menghemat waktu koreksi dan administrasi guru.",
+                options: [
+                    "Memaksa guru lembur setiap malam untuk membuat animasi 3D",
+                    "Memperkenalkan alat yang memangkas beban administratif (misal koreksi kuis otomatis, bank soal kolaboratif, atau asisten AI untuk draf rubrik)",
+                    "Melaporkan guru tersebut ke pengawas sekolah",
+                    "Menambah jumlah jam mengajar guru tersebut"
+                ],
+                correct: 1,
+                explanation: "Ketika guru merasakan langsung bahwa teknologi menghemat waktu dan tenaga mereka, resistensi berubah menjadi antusiasme."
+            },
+            {
+                id: 87,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Untuk memastikan program pengimbasan pasca-IHT benar-benar berdampak di kelas rekan guru, mekanisme tindak lanjut (follow-up) apa yang paling efektif diterapkan?",
+                hint: "Pelatihan satu kali tanpa pendampingan pasca-pelatihan sering kali cepat terlupakan.",
+                options: [
+                    "Menutup grup komunikasi segera setelah sertifikat IHT dibagikan",
+                    "Membentuk kelompok pendampingan kecil (mentoring buddy) dan mengadakan sesi 'Show & Tell' 2 minggu kemudian untuk berbagi pengalaman penerapan di kelas",
+                    "Hanya meminta peserta mengisi kuesioner kepuasan konsumsi acara",
+                    "Mewajibkan laporan administratif setebal 50 halaman dalam 2 hari"
+                ],
+                correct: 1,
+                explanation: "Sesi berbagi pasca-praktik (Show & Tell) menciptakan akuntabilitas positif dan kesempatan saling membantu mengatasi kendala lapangan."
+            },
+            {
+                id: 88,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Dalam menyusun materi pengimbasan lintas sekolah (seperti webinar MGMP atau berbagi cerita praktik di PMM), bagaimana cara agar presentasi Anda menginspirasi guru dari berbagai latar belakang daerah?",
+                hint: "Bagikan prinsip dasarnya dan tunjukkan bahwa keterbatasan bukan penghalang inovasi.",
+                options: [
+                    "Menyombongkan kelengkapan fasilitas sekolah yang serba mewah",
+                    "Berfokus pada proses pemecahan masalah, kreativitas memanfaatkan sumber daya yang ada, dan langkah praktis yang mudah ditiru",
+                    "Menggunakan bahasa teknis tinggi agar terlihat paling pintar",
+                    "Hanya menampilkan foto-foto gedung sekolah"
+                ],
+                correct: 1,
+                explanation: "Kisah perjuangan mengatasi keterbatasan dengan solusi kreatif jauh lebih membumi dan menggerakkan sesama guru."
+            },
+            {
+                id: 89,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Apa peran strategis Kepala Sekolah dalam menyukseskan pengimbasan praktik baik TET di satuan pendidikan?",
+                hint: "Dukungan kebijakan, penyediaan waktu belajar bersama, dan apresiasi terhadap guru penggerak inovasi.",
+                options: [
+                    "Menyerahkan seluruh urusan teknologi kepada satu guru tanpa dukungan kebijakan",
+                    "Menyediakan ruang waktu rutin komunitas belajar, memfasilitasi akses sarana yang adil, serta memberi apresiasi bagi guru yang berinovasi dan berbagi",
+                    "Melarang guru mengikuti pelatihan di luar jam pelajaran",
+                    "Mewajibkan semua guru memakai satu aplikasi tanpa pelatihan"
+                ],
+                correct: 1,
+                explanation: "Kepemimpinan instruksional kepala sekolah menciptakan iklim kondusif bagi tumbuhnya inovasi dan budaya berbagi."
+            },
+            {
+                id: 90,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Ketika menjadi fasilitator dalam komunitas belajar guru, sikap apa yang mencerminkan 'Fasilitator Inklusif' saat ada peserta yang kesulitan mengikuti langkah praktik digital?",
+                hint: "Jaga ritme kelompok tetap hangat sehingga tidak ada peserta yang merasa tertinggal atau malu.",
+                options: [
+                    "Terus melaju cepat tanpa mempedulikan peserta yang tertinggal",
+                    "Menyiapkan ko-fasilitator pendamping di tiap meja, menyediakan panduan bergambar langkah demi langkah, dan memberi apresiasi atas setiap progres kecil",
+                    "Meminta peserta yang kesulitan keluar dari ruangan",
+                    "Mengambil alih laptop peserta dan menyelesaikannya tanpa menjelaskan"
+                ],
+                correct: 1,
+                explanation: "Dukungan ko-fasilitator dan panduan visual langkah demi langkah memastikan seluruh peserta berhasil mengalami keberhasilan praktik."
+            },
+            {
+                id: 91,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Konsep 'Diffusion of Innovations' (Difusi Inovasi) menjelaskan bahwa di setiap sekolah terdapat kelompok 'Early Adopters' (Pengadopsi Awal). Bagaimana memanfaatkan peran mereka dalam pengimbasan?",
+                hint: "Jadikan mereka duta praktik baik yang menularkan semangat positif ke rekan terdekatnya.",
+                options: [
+                    "Mengisolasi mereka agar tidak memengaruhi guru lain",
+                    "Menggandeng mereka sebagai motor penggerak komunitas belajar untuk mendemonstrasikan keberhasilan nyata di kelas masing-masing",
+                    "Membebani mereka dengan seluruh pekerjaan administratif sekolah",
+                    "Menunggu seluruh guru setuju 100% baru memulai inovasi"
+                ],
+                correct: 1,
+                explanation: "Keberhasilan nyata yang ditunjukkan oleh rekan sejawat (Early Adopters) merupakan bukti sosial paling ampuh untuk mengajak guru lain."
+            },
+            {
+                id: 92,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Mengapa melibatkan murid (Student Tech Ambassadors) dalam membantu persiapan teknis perangkat IFP atau pelatihan dasar aplikasi bagi guru dapat menjadi praktik baik yang unik?",
+                hint: "Membangun kemitraan belajar antargenerasi dan menumbuhkan kepemimpinan murid.",
+                options: [
+                    "Karena guru tidak perlu belajar sama sekali",
+                    "Menumbuhkan kepemimpinan dan rasa tanggung jawab murid sekaligus menciptakan suasana belajar kolaboratif yang hangat di sekolah",
+                    "Untuk menggantikan tugas teknisi listrik sekolah",
+                    "Agar murid tidak perlu mengikuti pelajaran di kelas"
+                ],
+                correct: 1,
+                explanation: "Kemitraan guru-murid dalam literasi digital memperkuat ekosistem sekolah yang saling memberdayakan."
+            },
+            {
+                id: 93,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Dalam menyusun repositori (bank) praktik baik digital di tingkat sekolah atau MGMP, struktur pengorganisasian terbaik agar mudah dicari oleh guru lain adalah...",
+                hint: "Klasifikasikan berdasarkan jenjang, mata pelajaran, topik, dan kebutuhan perangkat.",
+                options: [
+                    "Menumpuk ribuan file tanpa nama jelas di satu folder acak",
+                    "Menyusun katalog terstruktur berdasarkan Fase/Kelas, Mata Pelajaran, Capaian Pembelajaran, serta kebutuhan sarana (Offline/Online/IFP)",
+                    "Menghapus file lama setiap bulan",
+                    "Membatasi akses hanya untuk pengurus inti saja"
+                ],
+                correct: 1,
+                explanation: "Katalog yang terstruktur rapi memudahkan guru menemukan solusi yang paling sesuai dengan konteks kelasnya dalam hitungan detik."
+            },
+            {
+                id: 94,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Saat menerima masukan atau kritik konstruktif dari rekan sejawat mengenai media pembelajaran yang Anda bagikan, sikap praktik baik seorang inovator adalah...",
+                hint: "Lihat masukan sebagai bahan bakar penyempurnaan karya.",
+                options: [
+                    "Merasa tersinggung dan berhenti berbagi selamanya",
+                    "Menerima dengan terbuka, mencatat sudut pandang pengguna baru, dan melakukan iterasi perbaikan pada versi berikutnya",
+                    "Berdebat panjang untuk membuktikan karya sendiri tanpa celah",
+                    "Menghapus kontak rekan yang memberi masukan"
+                ],
+                correct: 1,
+                explanation: "Pola pikir bertumbuh (growth mindset) menjadikan umpan balik sejawat sebagai sarana meningkatkan kualitas inovasi."
+            },
+            {
+                id: 95,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Bagaimana cara mengukur keberhasilan sebuah program pengimbasan praktik baik di tingkat sekolah maupun MGMP?",
+                hint: "Bukan dari banyaknya jumlah peserta yang hadir, melainkan dari tingkat penerapan nyata di kelas.",
+                options: [
+                    "Dari banyaknya foto selfi saat acara pembukaan pelatihan",
+                    "Dari persentase guru peserta yang benar-benar mengimplementasikan strategi tersebut di kelasnya beserta peningkatan pengalaman belajar murid mereka",
+                    "Dari habisnya konsumsi makanan selama kegiatan",
+                    "Dari tebalnya daftar hadir tanda tangan peserta"
+                ],
+                correct: 1,
+                explanation: "Indikator sejati keberhasilan pengimbasan adalah perubahan praktik mengajar di kelas dan dampaknya bagi murid."
+            },
+            {
+                id: 96,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Untuk menjaga etika profesional saat berbagi praktik baik yang terinspirasi dari gagasan atau aplikasi buatan pendidik lain, praktik baik yang wajib dilakukan adalah...",
+                hint: "Budaya menghargai karya intelektual dan membangun jejaring kolaborasi.",
+                options: [
+                    "Mengklaim seluruh ide dan kode milik orang lain sebagai karya murni sendiri",
+                    "Mencantumkan kredit/atribusi sumber inspirasi secara jujur dan menjelaskan nilai tambah modifikasi yang Anda kembangkan",
+                    "Menghapus tanda air (watermark) pembuat asli",
+                    "Melarang orang lain mengetahui sumber referensi aslinya"
+                ],
+                correct: 1,
+                explanation: "Integritas akademik dan penghargaan terhadap karya orang lain memperkuat kepercayaan dan kolaborasi di komunitas pendidik."
+            },
+            {
+                id: 97,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Dalam sesi berbagi praktik baik daring (webinar) berdurasi singkat, teknik 'Live Demo' (demonstrasi langsung aplikasi/media ajar) selama 3 menit sangat efektif karena...",
+                hint: "Memperlihatkan cara kerja nyata jauh lebih meyakinkan daripada sekadar cerita.",
+                options: [
+                    "Mengulur waktu agar tidak ada sesi tanya jawab",
+                    "Memberikan pengalaman visual langsung kepada peserta tentang betapa praktis dan menariknya media tersebut saat digunakan murid",
+                    "Membuat koneksi internet peserta terputus",
+                    "Menggantikan kebutuhan membuat kesimpulan"
+                ],
+                correct: 1,
+                explanation: "Demonstrasi langsung membangun gambaran mental yang konkret dan memicu rasa percaya diri peserta untuk mencobanya."
+            },
+            {
+                id: 98,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Ketika rekan guru merasa kewalahan memilih dari puluhan aplikasi digital yang ada di internet, prinsip kurasi teknologi dalam pengimbasan yang tepat adalah...",
+                hint: "Kuasai sedikit alat namun mendalam dan serbaguna (Less is More).",
+                options: [
+                    "Mewajibkan guru menguasai 15 aplikasi berbeda dalam satu minggu",
+                    "Menerapkan prinsip 'Less is More': memilih 2–3 alat inti yang serbaguna, mudah digunakan, dan mengoptimalkannya untuk beragam skenario belajar",
+                    "Mengganti aplikasi setiap hari agar siswa tidak bosan",
+                    "Memilih aplikasi yang paling rumit pengaturannya"
+                ],
+                correct: 1,
+                explanation: "Fokus pada penguasaan mendalam beberapa platform serbaguna mencegah kelelahan digital (digital fatigue) pada guru maupun murid."
+            },
+            {
+                id: 99,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Kolaborasi pengimbasan antara guru Informatika dengan guru Bimbingan Konseling (BK) dan PPKn di SMP dapat melahirkan praktik baik lintas disiplin berupa...",
+                hint: "Sinergi keahlian teknis dan penguatan karakter kewargaan digital.",
+                options: [
+                    "Penghapusan jam pelajaran Bimbingan Konseling",
+                    "Program kampanye sekolah 'Warga Digital Cerdas & Anti-Perundungan Siber' berbasis proyek konten kreatif dan keamanan data murid",
+                    "Penggabungan seluruh ujian menjadi satu soal matematika",
+                    "Pengalihan tugas administrasi BK ke siswa kelas VII"
+                ],
+                correct: 1,
+                explanation: "Kolaborasi lintas mata pelajaran memperluas dampak literasi digital menjadi budaya sekolah yang utuh dan bermakna."
+            },
+            {
+                id: 100,
+                category: "Pengimbasan Guru & Kombel",
+                question: "Makna terdalam dari filosofi 'Tergerak, Bergerak, dan Menggerakkan' dalam ekosistem praktik baik pembelajaran inovatif adalah...",
+                hint: "Perjalanan transformasi diri pendidik hingga menularkan dampak positif bagi lingkungan sekitarnya.",
+                options: [
+                    "Hanya menunggu instruksi pusat sebelum memperbaiki kualitas mengajar",
+                    "Guru memiliki kesadaran reflektif untuk terus berinovasi di kelasnya (Tergerak & Bergerak), lalu berbagi inspirasi serta berkolaborasi memajukan rekan sejawat (Menggerakkan)",
+                    "Berpindah-pindah sekolah setiap tahun tanpa meninggalkan program berkelanjutan",
+                    "Mengumpulkan sertifikat pelatihan sebanyak mungkin tanpa praktik di kelas"
+                ],
+                correct: 1,
+                explanation: "Inovasi pendidikan mencapai puncak maknanya ketika berhasil memberdayakan murid di kelas sekaligus menginspirasi ekosistem pendidik."
+            }
+        ];
+
+        /* ==========================================================================
+           2. MANAJEMEN SIKLUS 100 SOAL (localStorage + FISHER-YATES SHUFFLE)
+           ========================================================================== */
+        const STORAGE_KEY = 'ekspedisi_digital_star_tet_completed_v1';
+        let completedIds = new Set();
+        let stageQuestions = [];
+        let stageResults = [];
+        let currentIdx = 0;
+        let score = 0;
+
+        function loadCompletedState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const arr = JSON.parse(raw);
+                    if (Array.isArray(arr)) {
+                        completedIds = new Set(arr);
+                    }
+                }
+            } catch (e) {
+                completedIds = new Set();
+            }
+            updateBankCounterUI();
+        }
+
+        function saveCompletedState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify([...completedIds]));
+            } catch (e) {}
+            updateBankCounterUI();
+        }
+
+        function updateBankCounterUI() {
+            const badge = document.getElementById('bank-progress-display');
+            if (badge) {
+                badge.innerText = `Terselesaikan: ${completedIds.size} / ${questionBank.length}`;
+            }
+        }
+
+        function fisherYatesShuffle(list) {
+            const arr = [...list];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function draw10UniqueQuestions() {
+            let unplayed = questionBank.filter(item => !completedIds.has(item.id));
+
+            // Jika tersisa kurang dari 10 soal, mulai siklus baru secara otomatis
+            if (unplayed.length < 10) {
+                completedIds.clear();
+                saveCompletedState();
+                unplayed = [...questionBank];
+            }
+
+            const shuffled = fisherYatesShuffle(unplayed);
+            return shuffled.slice(0, 10);
+        }
+
+        /* ==========================================================================
+           3. WEB AUDIO API SOUND SYNTHESIZER (TANPA FILE EKSTERNAL)
+           ========================================================================== */
+        let audioEnabled = true;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function unlockAudio() {
+            if (!audioCtx && AudioCtx) audioCtx = new AudioCtx();
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playTone(type) {
+            if (!audioEnabled) return;
+            try {
+                unlockAudio();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'hover') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(540, now);
+                    gain.gain.setValueAtTime(0.035, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+                    osc.start(now);
+                    osc.stop(now + 0.045);
+                } else if (type === 'grab') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(360, now);
+                    osc.frequency.exponentialRampToValueAtTime(720, now + 0.1);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                } else if (type === 'drop') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(600, now);
+                    osc.frequency.exponentialRampToValueAtTime(300, now + 0.12);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                    osc.start(now);
+                    osc.stop(now + 0.12);
+                } else if (type === 'correct') {
+                    [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.frequency.setValueAtTime(freq, now + idx * 0.065);
+                        g.gain.setValueAtTime(0.18, now + idx * 0.065);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.26);
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.start(now + idx * 0.065);
+                        o.stop(now + idx * 0.065 + 0.26);
+                    });
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(190, now);
+                    osc.frequency.linearRampToValueAtTime(110, now + 0.28);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                    osc.start(now);
+                    osc.stop(now + 0.28);
+                }
+            } catch (e) {}
+        }
+
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            document.getElementById('audio-icon').className = audioEnabled
+                ? 'fa-solid fa-volume-high text-sm sm:text-base'
+                : 'fa-solid fa-volume-xmark text-sm sm:text-base text-rose-400';
+        }
+
+        /* ==========================================================================
+           4. LOGIKA KUIS, INTERAKSI DRAG-AND-DROP & EVALUASI
+           ========================================================================== */
+        let isGrabbing = false;
+        let grabbedCardIdx = null;
+        let isEvaluating = false;
+        let hoveredCardIdx = null;
+
+        function startNewStage() {
+            document.getElementById('gameover-modal').classList.add('hidden');
+            score = 0;
+            currentIdx = 0;
+            stageResults = [];
+            stageQuestions = draw10UniqueQuestions();
+
+            document.getElementById('score-display').innerText = '0';
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            isEvaluating = false;
+            isGrabbing = false;
+            grabbedCardIdx = null;
+            hoveredCardIdx = null;
+
+            const qObj = stageQuestions[currentIdx];
+            document.getElementById('level-display').innerText = `Soal ${currentIdx + 1} / 10`;
+            document.getElementById('category-badge').innerText = qObj.category.toUpperCase();
+            document.getElementById('question-id-badge').innerText = `KASUS #${String(qObj.id).padStart(3, '0')}`;
+            document.getElementById('question-text').innerText = qObj.question;
+            document.getElementById('hint-text').innerText = qObj.hint;
+
+            document.getElementById('drop-zone').classList.remove('drop-active');
+            document.getElementById('dynamic-instruction').innerText = 'Arahkan tangan ke kartu pilihan di kiri, lalu cubit (pinch) untuk mengambil.';
+            setEduBot('normal', 'Analisis konteks studi kasusnya, lalu seret kartu jawaban terbaik ke Area Jawaban!');
+
+            for (let i = 0; i < 4; i++) {
+                const card = document.getElementById(`card-${i}`);
+                document.getElementById(`opt-text-${i}`).innerText = qObj.options[i];
+                card.classList.remove('opt-dragging', 'opt-magnetic', 'opt-hover', 'glow-correct', 'glow-wrong', 'opacity-40');
+                card.style.position = '';
+                card.style.left = '';
+                card.style.top = '';
+                card.style.width = '';
+                card.style.zIndex = '';
+            }
+        }
+
+        function setEduBot(mood, message) {
+            document.getElementById('edubot-speech').innerText = message;
+            const eyeL = document.getElementById('bot-eye-l');
+            const eyeR = document.getElementById('bot-eye-r');
+            const mouth = document.getElementById('bot-mouth');
+
+            if (mood === 'happy') {
+                eyeL.setAttribute('fill', '#4ade80');
+                eyeR.setAttribute('fill', '#4ade80');
+                mouth.setAttribute('d', 'M 36 60 Q 50 74 64 60');
+                mouth.setAttribute('stroke', '#4ade80');
+            } else if (mood === 'sad') {
+                eyeL.setAttribute('fill', '#fb7185');
+                eyeR.setAttribute('fill', '#fb7185');
+                mouth.setAttribute('d', 'M 38 68 Q 50 58 62 68');
+                mouth.setAttribute('stroke', '#fb7185');
+            } else {
+                eyeL.setAttribute('fill', '#22d3ee');
+                eyeR.setAttribute('fill', '#22d3ee');
+                mouth.setAttribute('d', 'M 38 62 Q 50 70 62 62');
+                mouth.setAttribute('stroke', '#4ade80');
+            }
+        }
+
+        function resetCardPosition(idx) {
+            const card = document.getElementById(`card-${idx}`);
+            card.classList.remove('opt-dragging', 'opt-magnetic');
+            card.style.position = '';
+            card.style.left = '';
+            card.style.top = '';
+            card.style.width = '';
+            card.style.zIndex = '';
+        }
+
+        function evaluateAnswer(selectedIdx) {
+            if (isEvaluating) return;
+            isEvaluating = true;
+            playTone('drop');
+
+            const qObj = stageQuestions[currentIdx];
+            const isCorrect = selectedIdx === qObj.correct;
+            const chosenCard = document.getElementById(`card-${selectedIdx}`);
+            const dropZone = document.getElementById('drop-zone');
+            const dzRect = dropZone.getBoundingClientRect();
+
+            // Tandai soal selesai di localStorage
+            completedIds.add(qObj.id);
+            saveCompletedState();
+
+            // Magnetic Snap ke tengah Area Jawaban
+            chosenCard.classList.remove('opt-magnetic');
+            chosenCard.style.left = `${dzRect.left + (dzRect.width - chosenCard.offsetWidth) / 2}px`;
+            chosenCard.style.top = `${dzRect.top + dzRect.height * 0.36}px`;
+
+            for (let i = 0; i < 4; i++) {
+                if (i !== selectedIdx) {
+                    document.getElementById(`card-${i}`).classList.add('opacity-40');
+                }
+            }
+
+            if (isCorrect) {
+                score += 100;
+                document.getElementById('score-display').innerText = score;
+                chosenCard.classList.add('glow-correct');
+                playTone('correct');
+                setEduBot('happy', 'Tepat Sekali! +100 Poin! ' + qObj.explanation);
+                document.getElementById('dynamic-instruction').innerText = 'Jawaban Benar! Mempersiapkan tantangan berikutnya...';
+            } else {
+                chosenCard.classList.add('glow-wrong');
+                const rightCard = document.getElementById(`card-${qObj.correct}`);
+                rightCard.classList.remove('opacity-40');
+                rightCard.classList.add('glow-correct');
+                playTone('wrong');
+                const letter = String.fromCharCode(65 + qObj.correct);
+                setEduBot('sad', `Kurang tepat! Opsi ${letter} adalah praktik terbaik: ${qObj.explanation}`);
+                document.getElementById('dynamic-instruction').innerText = `Jawaban yang tepat adalah Opsi ${letter}.`;
+            }
+
+            stageResults.push({
+                id: qObj.id,
+                category: qObj.category,
+                question: qObj.question,
+                isCorrect: isCorrect,
+                chosenText: qObj.options[selectedIdx],
+                correctText: qObj.options[qObj.correct],
+                explanation: qObj.explanation
+            });
+
+            setTimeout(() => {
+                dropZone.classList.remove('drop-active');
+                currentIdx++;
+                if (currentIdx < 10) {
+                    renderQuestion();
+                } else {
+                    showStageCompleteModal();
+                }
+            }, 2600);
+        }
+
+        function showStageCompleteModal() {
+            const modal = document.getElementById('gameover-modal');
+            modal.classList.remove('hidden');
+
+            const correctCount = stageResults.filter(r => r.isCorrect).length;
+            const accuracy = Math.round((correctCount / 10) * 100);
+
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('final-accuracy').innerText = `${accuracy}%`;
+            document.getElementById('final-bank-total').innerText = `${completedIds.size} / ${questionBank.length}`;
+
+            let rank = 'PENJELAJAH INOVASI PEMBELAJARAN';
+            if (accuracy >= 90) rank = 'MASTER INOVATOR TET & STAR';
+            else if (accuracy >= 70) rank = 'ARSITEK PEMBELAJARAN DIGITAL';
+            else if (accuracy >= 50) rank = 'PENGGERAK PRAKTIK BAIK';
+            document.getElementById('rank-badge').innerText = rank;
+
+            const reviewContainer = document.getElementById('stage-review-list');
+            reviewContainer.innerHTML = stageResults.map((item, idx) => `
+                <div class="p-3 rounded-xl bg-slate-950/85 border ${item.isCorrect ? 'border-emerald-500/40' : 'border-rose-500/40'} space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-orbitron text-[10px] font-bold px-2 py-0.5 rounded ${item.isCorrect ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
+                            SOAL ${idx + 1} • ${item.isCorrect ? 'BENAR (+100)' : 'KURANG TEPAT'}
+                        </span>
+                        <span class="text-[11px] text-slate-400">${item.category}</span>
+                    </div>
+                    <p class="font-bold text-white">${item.question}</p>
+                    ${!item.isCorrect ? `<p class="text-rose-300 text-xs"><i class="fa-solid fa-xmark mr-1"></i> Pilihan Anda: ${item.chosenText}</p>` : ''}
+                    <p class="text-emerald-300 text-xs"><i class="fa-solid fa-check mr-1"></i> Jawaban Tepat: ${item.correctText}</p>
+                    <p class="text-cyan-200/90 text-xs italic"><i class="fa-solid fa-circle-info mr-1"></i> ${item.explanation}</p>
+                </div>
+            `).join('');
+
+            playTone('correct');
+        }
+
+        /* ==========================================================================
+           5. MEDIAPIPE HANDS: LERP (0.28) + SCALE-NORMALIZED HYSTERESIS PINCH
+           ========================================================================== */
+        const videoEl = document.getElementById('webcam');
+        const canvasEl = document.getElementById('canvas-overlay');
+        const ctx = canvasEl.getContext('2d');
+        const cursorEl = document.getElementById('hand-cursor');
+        const cursorCore = document.getElementById('hand-cursor-core');
+
+        let showSkeleton = true;
+        let smoothX = window.innerWidth * 0.3;
+        let smoothY = window.innerHeight * 0.5;
+        let pinchLocked = false;
+
+        // Hysteresis Pinch Ratio thresholds (normalized by palm size: wrist 0 to middle MCP 9)
+        const PINCH_START_RATIO = 0.33;
+        const PINCH_RELEASE_RATIO = 0.48;
+
+        function resizeCanvas() {
+            canvasEl.width = window.innerWidth;
+            canvasEl.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const hands = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+
+        hands.setOptions({
+            maxNumHands: 1,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.65,
+            minTrackingConfidence: 0.65
+        });
+
+        hands.onResults((results) => {
+            ctx.save();
+            ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                const lm = results.multiHandLandmarks[0];
+
+                // Gambar kerangka tangan neon hijau
+                if (showSkeleton) {
+                    drawConnectors(ctx, lm, HAND_CONNECTIONS, { color: 'rgba(74, 222, 128, 0.8)', lineWidth: 2.5 });
+                    drawLandmarks(ctx, lm, { color: '#22d3ee', fillColor: '#4ade80', lineWidth: 1.5, radius: 3.5 });
+                }
+
+                // Titik tengah ujung jempol (4) dan ujung telunjuk (8)
+                const thumbTip = lm[4];
+                const indexTip = lm[8];
+                const wrist = lm[0];
+                const middleMcp = lm[9];
+
+                const midX = (thumbTip.x + indexTip.x) * 0.5;
+                const midY = (thumbTip.y + indexTip.y) * 0.5;
+
+                // Mirror X sesuai tampilan layar
+                const targetX = (1 - midX) * window.innerWidth;
+                const targetY = midY * window.innerHeight;
+
+                // Cursor Smoothing (Lerp faktor 0.28)
+                smoothX += (targetX - smoothX) * 0.28;
+                smoothY += (targetY - smoothY) * 0.28;
+
+                // Hitung rasio jarak jempol-telunjuk terhadap ukuran telapak tangan (0 ke 9)
+                const pinchDist = Math.hypot(thumbTip.x - indexTip.x, thumbTip.y - indexTip.y);
+                const palmScale = Math.max(0.05, Math.hypot(wrist.x - middleMcp.x, wrist.y - middleMcp.y));
+                const pinchRatio = pinchDist / palmScale;
+
+                // Hysteresis anti-lepas di tengah jalan
+                if (!pinchLocked && pinchRatio < PINCH_START_RATIO) {
+                    pinchLocked = true;
+                } else if (pinchLocked && pinchRatio > PINCH_RELEASE_RATIO) {
+                    pinchLocked = false;
+                }
+
+                // Update visual target cursor holografik
+                cursorEl.style.display = 'flex';
+                cursorEl.style.left = `${smoothX}px`;
+                cursorEl.style.top = `${smoothY}px`;
+
+                if (pinchLocked) {
+                    cursorEl.style.borderColor = '#4ade80';
+                    cursorEl.style.backgroundColor = 'rgba(74, 222, 128, 0.45)';
+                    cursorEl.style.transform = 'translate(-50%, -50%) scale(0.82)';
+                    cursorCore.style.backgroundColor = '#4ade80';
+                } else {
+                    cursorEl.style.borderColor = '#22d3ee';
+                    cursorEl.style.backgroundColor = 'rgba(34, 211, 238, 0.25)';
+                    cursorEl.style.transform = 'translate(-50%, -50%) scale(1)';
+                    cursorCore.style.backgroundColor = '#ffffff';
+                }
+
+                // Garis energi putus-putus (tether) dari kartu yang dipegang ke Area Jawaban
+                if (isGrabbing && grabbedCardIdx !== null) {
+                    const dzRect = document.getElementById('drop-zone').getBoundingClientRect();
+                    const portalMirrorX = canvasEl.width - (dzRect.left + dzRect.width * 0.5);
+                    const portalY = dzRect.top + dzRect.height * 0.42;
+                    const handMirrorX = canvasEl.width - smoothX;
+
+                    ctx.beginPath();
+                    ctx.moveTo(handMirrorX, smoothY);
+                    ctx.lineTo(portalMirrorX, portalY);
+                    ctx.strokeStyle = 'rgba(74, 222, 128, 0.85)';
+                    ctx.lineWidth = 4;
+                    ctx.setLineDash([12, 8]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                handleInteraction(smoothX, smoothY, pinchLocked);
+            } else {
+                cursorEl.style.display = 'none';
+            }
+
+            ctx.restore();
+        });
+
+        function checkDropZoneProximity(px, py) {
+            const dzRect = document.getElementById('drop-zone').getBoundingClientRect();
+            const isMobilePortrait = window.innerWidth < 768;
+            if (isMobilePortrait) {
+                return py >= (dzRect.top - 20) && px >= dzRect.left && px <= dzRect.right;
+            }
+            // Magnetic threshold: melewati 60% lebar layar atau masuk batas kiri Area Jawaban
+            return px >= Math.min(window.innerWidth * 0.60, dzRect.left - 24);
+        }
+
+        function handleInteraction(px, py, activeGrab) {
+            if (isEvaluating) return;
+
+            const dropZone = document.getElementById('drop-zone');
+            const instrEl = document.getElementById('dynamic-instruction');
+            const inDropZone = checkDropZoneProximity(px, py);
+
+            // 1. Mulai mencubit (Grab)
+            if (activeGrab && !isGrabbing) {
+                isGrabbing = true;
+                for (let i = 0; i < 4; i++) {
+                    const card = document.getElementById(`card-${i}`);
+                    const rect = card.getBoundingClientRect();
+                    // Toleransi hitbox +18px agar sangat nyaman dicubit
+                    if (px >= rect.left - 18 && px <= rect.right + 18 && py >= rect.top - 18 && py <= rect.bottom + 18) {
+                        grabbedCardIdx = i;
+                        const w = rect.width;
+                        card.style.width = `${w}px`;
+                        card.classList.remove('opt-hover');
+                        card.classList.add('opt-dragging');
+                        card.style.left = `${px - w / 2}px`;
+                        card.style.top = `${py - rect.height / 2}px`;
+
+                        playTone('grab');
+                        instrEl.innerText = `Memegang Opsi ${String.fromCharCode(65 + i)} — Geser masuk ke Area Jawaban di kanan!`;
+                        setEduBot('normal', `Opsi ${String.fromCharCode(65 + i)} terkunci! Seret ke Area Jawaban lalu buka jarimu.`);
+                        break;
+                    }
+                }
+            }
+            // 2. Sedang menyeret kartu (Dragging)
+            else if (activeGrab && isGrabbing && grabbedCardIdx !== null) {
+                const card = document.getElementById(`card-${grabbedCardIdx}`);
+                card.style.left = `${px - card.offsetWidth / 2}px`;
+                card.style.top = `${py - card.offsetHeight / 2}px`;
+
+                if (inDropZone) {
+                    dropZone.classList.add('drop-active');
+                    card.classList.add('opt-magnetic');
+                    instrEl.innerText = 'Target terkunci! Buka jari Anda sekarang untuk mengonfirmasi jawaban!';
+                } else {
+                    dropZone.classList.remove('drop-active');
+                    card.classList.remove('opt-magnetic');
+                    instrEl.innerText = 'Terus geser kartu melewati garis radar menuju Area Jawaban di kanan...';
+                }
+            }
+            // 3. Melepas cubitan (Release)
+            else if (!activeGrab && isGrabbing) {
+                isGrabbing = false;
+                dropZone.classList.remove('drop-active');
+
+                if (grabbedCardIdx !== null) {
+                    const releasedIdx = grabbedCardIdx;
+                    grabbedCardIdx = null;
+
+                    if (inDropZone) {
+                        evaluateAnswer(releasedIdx);
+                    } else {
+                        resetCardPosition(releasedIdx);
+                        instrEl.innerText = 'Kartu dilepas sebelum mencapai Area Jawaban. Coba seret lebih ke kanan!';
+                        setEduBot('normal', 'Belum masuk radar Area Jawaban! Cubit dan geser lebih jauh ke kanan.');
+                    }
+                }
+            }
+            // 4. Hover efek saat tangan terbuka bergerak di atas kartu
+            else if (!activeGrab && !isGrabbing) {
+                let currentHover = null;
+                for (let i = 0; i < 4; i++) {
+                    const card = document.getElementById(`card-${i}`);
+                    const rect = card.getBoundingClientRect();
+                    if (px >= rect.left && px <= rect.right && py >= rect.top && py <= rect.bottom) {
+                        card.classList.add('opt-hover');
+                        currentHover = i;
+                    } else {
+                        card.classList.remove('opt-hover');
+                    }
+                }
+
+                if (currentHover !== null && currentHover !== hoveredCardIdx) {
+                    playTone('hover');
+                    instrEl.innerText = `Membidik Opsi ${String.fromCharCode(65 + currentHover)} — Rapatkan jempol & telunjuk untuk mengambil!`;
+                } else if (currentHover === null) {
+                    instrEl.innerText = 'Arahkan tangan ke kartu pilihan di kiri, lalu cubit (pinch) untuk mengambil.';
+                }
+                hoveredCardIdx = currentHover;
+            }
+        }
+
+        /* ==========================================================================
+           6. POINTER EVENTS FALLBACK (LAYAR SENTUH IFP / HP & MOUSE)
+           ========================================================================== */
+        let activePointerId = null;
+
+        document.querySelectorAll('.opt-card').forEach(card => {
+            card.addEventListener('pointerdown', (e) => {
+                if (isEvaluating || activePointerId !== null) return;
+                unlockAudio();
+                activePointerId = e.pointerId;
+                card.setPointerCapture(e.pointerId);
+                handleInteraction(e.clientX, e.clientY, true);
+            });
+
+            card.addEventListener('pointermove', (e) => {
+                if (e.pointerId !== activePointerId) return;
+                handleInteraction(e.clientX, e.clientY, true);
+            });
+
+            const onPointerRelease = (e) => {
+                if (e.pointerId !== activePointerId) return;
+                activePointerId = null;
+                handleInteraction(e.clientX, e.clientY, false);
+            };
+
+            card.addEventListener('pointerup', onPointerRelease);
+            card.addEventListener('pointercancel', onPointerRelease);
+        });
+
+        /* ==========================================================================
+           7. KAMERA LIVE, MODAL PANDUAN & KONTROL SIKLUS
+           ========================================================================== */
+        async function initWebcam() {
+            const indicator = document.getElementById('cam-indicator');
+            try {
+                const camera = new Camera(videoEl, {
+                    onFrame: async () => {
+                        await hands.send({ image: videoEl });
+                    },
+                    width: 1280,
+                    height: 720
+                });
+                await camera.start();
+                videoEl.classList.remove('hidden');
+                indicator.className = 'text-xs font-bold text-emerald-300 flex items-center gap-1.5';
+                indicator.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span> Kamera Aktif';
+            } catch (err) {
+                console.warn('Kamera tidak tersedia, beralih ke latar 3D cyber-grid & kontrol sentuh/mouse:', err);
+                videoEl.classList.add('hidden');
+                indicator.className = 'text-xs font-bold text-cyan-300 flex items-center gap-1.5';
+                indicator.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span> Mode Sentuh &amp; Mouse';
+            }
+        }
+
+        function toggleSkeleton() {
+            showSkeleton = !showSkeleton;
+            const btn = document.getElementById('btn-skeleton-footer');
+            btn.innerHTML = showSkeleton
+                ? '<i class="fa-solid fa-bone mr-1"></i>Skeleton: ON'
+                : '<i class="fa-solid fa-bone mr-1"></i>Skeleton: OFF';
+            btn.className = showSkeleton
+                ? 'px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-[11px] font-bold text-cyan-200 transition cursor-pointer'
+                : 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-400 transition cursor-pointer';
+        }
+
+        function openGuideModal() {
+            document.getElementById('guide-modal').classList.remove('hidden');
+        }
+        function closeGuideModal() {
+            document.getElementById('guide-modal').classList.add('hidden');
+        }
+
+        function confirmResetCycle() {
+            document.getElementById('reset-confirm-modal').classList.remove('hidden');
+        }
+        function closeResetConfirm() {
+            document.getElementById('reset-confirm-modal').classList.add('hidden');
+        }
+        function resetQuestionCycle(restartImmediately) {
+            completedIds.clear();
+            saveCompletedState();
+            closeResetConfirm();
+            closeGuideModal();
+            if (restartImmediately) {
+                startNewStage();
+            }
+        }
+
+        window.onload = () => {
+            loadCompletedState();
+            startNewStage();
+            initWebcam();
+        };
+    </script>
+</body>
+</html>
